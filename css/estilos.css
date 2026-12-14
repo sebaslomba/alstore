@@ -965,7 +965,8 @@ body.vista-mayor .catalogo .modo { display: none; }
 }
 .carga__centro { display: grid; justify-items: center; gap: clamp(.6rem, 2vh, 1.1rem); }
 .carga__logo {
-  display: block; width: clamp(190px, 44vw, 400px); height: auto;
+  display: block; width: clamp(200px, 46vw, 420px); height: auto; aspect-ratio: 254 / 135;
+  overflow: visible;
   transform-origin: center;
   transition: transform .95s cubic-bezier(.76, 0, .24, 1);
   will-change: transform;
@@ -990,12 +991,22 @@ body.vista-mayor .catalogo .modo { display: none; }
 @keyframes cargaSeguro { to { opacity: 0; visibility: hidden; } }
 @keyframes cargaSeguro2 { to { opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) {
-  .carga__logo { animation: cargaLogo .9s cubic-bezier(.16, 1, .3, 1) both; }
-  .carga__lema span { animation: subeLinea .9s cubic-bezier(.16, 1, .3, 1) .35s both; }
-  .carga__lema span::after { animation: cargaRaya 1.1s cubic-bezier(.65, 0, .35, 1) .45s forwards; }
-  @keyframes cargaLogo {
-    from { clip-path: inset(0 100% 0 0); filter: blur(8px); opacity: 0; }
-    to { clip-path: inset(0 0 0 0); filter: none; opacity: 1; }
+  /* "Al" se escribe a mano: cada trazo de la máscara se dibuja en orden (A izquierda, A derecha, travesaño, l) */
+  .carga__trazo { stroke-dasharray: 1 1.3; stroke-dashoffset: 1.15; animation: cargaTrazo .26s cubic-bezier(.45, .05, .55, .95) forwards; }
+  .carga__trazo:nth-child(1) { animation-delay: .1s; }
+  .carga__trazo:nth-child(2) { animation-delay: .34s; animation-duration: .28s; }
+  .carga__trazo:nth-child(3) { animation-delay: .62s; animation-duration: .17s; }
+  .carga__trazo:nth-child(4) { animation-delay: .78s; animation-duration: .4s; }
+  /* STORE entra letra por letra mientras termina la l */
+  .carga__store path {
+    transform-box: fill-box; transform-origin: 50% 100%;
+    animation: cargaLetra .45s cubic-bezier(.16, 1, .3, 1) both;
+    animation-delay: calc(.95s + var(--i) * 55ms);
   }
+  .carga__lema span { animation: cargaLema .8s cubic-bezier(.16, 1, .3, 1) 1.05s both; }
+  .carga__lema span::after { animation: cargaRaya .9s cubic-bezier(.65, 0, .35, 1) 1.15s forwards; }
+  @keyframes cargaTrazo { to { stroke-dashoffset: 0; } }
+  @keyframes cargaLema { from { transform: translateY(130%); } }
+  @keyframes cargaLetra { from { opacity: 0; transform: translateY(45%) scale(.85); } }
   @keyframes cargaRaya { to { transform: scaleX(1); } }
 }

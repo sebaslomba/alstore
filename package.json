@@ -1,0 +1,12 @@
+{
+  "name": "alstore",
+  "private": true,
+  "type": "module",
+  "description": "Web catálogo de AL Store con panel de productos, stock y pedidos",
+  "scripts": {
+    "dev": "node scripts/servidor-local.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  }
+}

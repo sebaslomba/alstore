@@ -434,6 +434,8 @@ legend { font-weight: 700; margin-bottom: .5rem; }
 }
 .opciones button:hover { border-color: var(--borde-fuerte); }
 .opciones button[aria-pressed="true"] { border-color: var(--texto); background: var(--texto); color: var(--fondo); }
+.opciones button.sin-stock { opacity: .4; text-decoration: line-through; cursor: not-allowed; }
+.opciones button.sin-stock:hover { border-color: var(--borde); }
 .cantidad { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
 .cantidad__control { display: inline-flex; align-items: center; border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie-2); }
 .cantidad__control button { width: 2.75rem; height: 2.75rem; border: 0; background: none; font-size: 1.3rem; cursor: pointer; }

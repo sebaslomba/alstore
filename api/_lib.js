@@ -93,6 +93,16 @@ export async function listar(prefijo) {
   return rutas;
 }
 
+export async function borrar(rutas) {
+  if (!rutas.length) return;
+  if (LOCAL) {
+    await Promise.all(rutas.map((r) => fs.rm(path.join(DIR_LOCAL, r), { force: true })));
+    return;
+  }
+  const { del } = await sdk();
+  for (let i = 0; i < rutas.length; i += 100) await del(rutas.slice(i, i + 100));
+}
+
 export async function subirArchivo(ruta, cuerpo, tipo) {
   if (LOCAL) {
     const archivo = path.join(DIR_LOCAL, ruta);
@@ -123,8 +133,31 @@ export async function leerArchivo(ruta) {
 
 export const RUTA_CATALOGO = "datos/catalogo.json";
 
+export const RUTA_MOVIMIENTOS = "finanzas/movimientos.json";
+
+// La primera vez que se pide el catálogo y no hay nada, se carga la maqueta (productos, pedidos y caja de ejemplo).
 export async function leerCatalogo() {
+  const r = await leerJSON(RUTA_CATALOGO);
+  if (r || process.env.SIN_EJEMPLO) return r;
+  await sembrarEjemplo();
   return leerJSON(RUTA_CATALOGO);
+}
+
+async function sembrarEjemplo() {
+  const { catalogoEjemplo, pedidosEjemplo, movimientosEjemplo } = await import("./_semilla.js");
+  const catalogo = catalogoEjemplo();
+  catalogo.actualizado = new Date().toISOString();
+  try {
+    await escribirJSON(RUTA_CATALOGO, catalogo, "nuevo");
+  } catch (e) {
+    if (e instanceof Conflicto) return; // otro pedido lo sembró al mismo tiempo
+    throw e;
+  }
+  const pedidos = pedidosEjemplo(catalogo);
+  for (let i = 0; i < pedidos.length; i += 20) {
+    await Promise.all(pedidos.slice(i, i + 20).map((p) => escribirJSON("pedidos/" + p.codigo + ".json", p, "nuevo").catch(() => null)));
+  }
+  await escribirJSON(RUTA_MOVIMIENTOS, { movimientos: movimientosEjemplo() }, "nuevo").catch(() => null);
 }
 
 // Lee el catálogo, aplica un cambio y lo guarda; si otro guardado se cruzó, reintenta.

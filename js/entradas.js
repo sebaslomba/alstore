@@ -135,56 +135,66 @@
     });
   });
 
-  /* ---------- Rótulo fijo: número y nombre de la sección actual ---------- */
+  /* ---------- Rótulo fijo: número y nombre de la sección actual ----------
+     Cuenta solo las secciones de la vista actual (Tienda o Mayoristas). */
   (function rotulo() {
-    var nombres = secciones.map(function (sec) {
+    function nombreDe(sec) {
       var h = sec.querySelector("h2");
       if (!h) return "";
       var lineas = $$(".linea", h);
       var texto = lineas.length ? lineas.map(function (l) { return l.textContent; }).join(" ") : h.textContent;
       return texto.replace(/\s+/g, " ").trim();
-    });
+    }
     var el = document.createElement("div");
     el.className = "rotulo";
     el.setAttribute("aria-hidden", "true");
     el.innerHTML =
-      '<span class="rotulo__num"><span class="rotulo__rueda" data-rueda>' +
-      nombres.map(function (_, i) { return "<span>" + dosCifras(i + 1) + "</span>"; }).join("") +
-      '</span></span><span class="rotulo__total">/' + dosCifras(nombres.length) + "</span>" +
+      '<span class="rotulo__num"><span class="rotulo__rueda" data-rueda></span></span><span class="rotulo__total" data-total></span>' +
       '<span class="rotulo__barra"><span data-rotulo-barra></span></span>' +
       '<span class="rotulo__nombre"><span data-rotulo-nombre></span></span>';
     document.body.appendChild(el);
     var rueda = el.querySelector("[data-rueda]");
+    var total = el.querySelector("[data-total]");
     var nombre = el.querySelector("[data-rotulo-nombre]");
     var barra = el.querySelector("[data-rotulo-barra]");
-    var actual = -1, pendiente = false;
+    var visibles = [], clave = "", actual = -1, pendiente = false;
+
+    function contar() {
+      visibles = secciones.filter(function (s) { return !s.hidden && s.getClientRects().length; });
+      var k = visibles.map(function (s) { return secciones.indexOf(s); }).join(",");
+      if (k === clave) return;
+      clave = k; actual = -1;
+      rueda.innerHTML = visibles.map(function (_, i) { return "<span>" + dosCifras(i + 1) + "</span>"; }).join("");
+      total.textContent = "/" + dosCifras(visibles.length);
+    }
 
     function cambiar(i) {
       actual = i;
-      rueda.style.transform = "translateY(" + (-i * 100 / nombres.length) + "%)";
+      rueda.style.transform = "translateY(" + (-i * 100 / visibles.length) + "%)";
       nombre.classList.remove("cambia");
       void nombre.offsetWidth;
-      nombre.textContent = nombres[i];
+      nombre.textContent = nombreDe(visibles[i]);
       nombre.classList.add("cambia");
     }
 
     function cuadro() {
       pendiente = false;
+      contar();
       var medio = innerHeight * 0.5, cual = -1;
-      for (var i = 0; i < secciones.length; i++) {
-        if (secciones[i].hidden) continue;
-        var r = secciones[i].getBoundingClientRect();
+      for (var i = 0; i < visibles.length; i++) {
+        var r = visibles[i].getBoundingClientRect();
         if (r.top <= medio && r.bottom > medio) { cual = i; break; }
       }
       el.classList.toggle("visible", cual >= 0);
       if (cual < 0) return;
       if (cual !== actual) cambiar(cual);
-      var r2 = secciones[cual].getBoundingClientRect();
+      var r2 = visibles[cual].getBoundingClientRect();
       var k = Math.min(1, Math.max(0, (medio - r2.top) / Math.max(1, r2.height)));
       barra.style.transform = "scaleX(" + k.toFixed(3) + ")";
     }
     addEventListener("scroll", function () { if (!pendiente) { pendiente = true; requestAnimationFrame(cuadro); } }, { passive: true });
     addEventListener("resize", cuadro);
+    document.addEventListener("alstore:vista", function () { requestAnimationFrame(cuadro); });
     cuadro();
   })();
 })();

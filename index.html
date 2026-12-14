@@ -12,8 +12,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700..900&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/estilos.css">
   <link rel="stylesheet" href="css/entradas.css">
+  <script>document.documentElement.classList.add("js", "cargando");</script>
 </head>
 <body>
+  <!-- Carga inicial: el logo con "Moda masculina" y después el logo vuela a la barra -->
+  <div class="carga" data-carga aria-hidden="true">
+    <div class="carga__centro">
+      <img class="carga__logo" src="img/logo-al-store-claro.png" alt="" width="254" height="135" data-carga-logo>
+      <p class="carga__lema"><span>Moda masculina</span></p>
+    </div>
+  </div>
+  <script src="js/carga.js"></script>
   <header class="barra" data-barra>
     <a class="barra__logo" href="#inicio" aria-label="AL Store, inicio">
       <img src="img/logo-al-store-claro.png" alt="AL Store" width="254" height="135">
@@ -47,17 +56,17 @@
     <section class="portada" data-solo-tienda aria-labelledby="portada-titulo">
       <canvas class="portada__fondo" data-fondo aria-hidden="true"></canvas>
       <div class="portada__centro">
-        <h1 id="portada-titulo" class="portada__titulo" aria-label="Ropa de hombre por mayor y por menor" data-titulo>
-          <span class="linea"><span data-texto="Ropa de hombre">Ropa de hombre</span></span>
-          <span class="linea linea--foto"><span data-texto="por mayor">por mayor</span></span>
-          <span class="linea"><span data-texto="y por menor">y por menor</span></span>
+        <h1 id="portada-titulo" class="portada__titulo" aria-label="Lo mejor de la moda masculina" data-titulo>
+          <span class="linea"><span data-texto="Lo mejor de la">Lo mejor de la</span></span>
+          <span class="linea linea--foto"><span data-texto="moda">moda</span></span>
+          <span class="linea"><span data-texto="masculina">masculina</span></span>
         </h1>
         <a class="boton boton--rojo boton--grande portada__boton" href="#ofertas" data-entrar>
           Ver catálogo
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
         </a>
       </div>
-      <p class="portada__pie">Villa Elisa, Fernando de la Mora y Luque. Envíos a todo el país.</p>
+      <p class="portada__pie">Por mayor y por menor. Villa Elisa, Fernando de la Mora y Luque. Envíos a todo el país.</p>
     </section>
 
     <!--

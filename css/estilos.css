@@ -953,3 +953,49 @@ body.vista-mayor .catalogo .modo { display: none; }
   .solo-pc { display: none; }
   .mayor__acciones .boton { white-space: nowrap; }
 }
+
+/* Carga inicial: logo + "Moda masculina"; después el logo vuela a la barra (js/carga.js) */
+.carga { display: none; }
+.cargando .carga {
+  position: fixed; inset: 0; z-index: 100;
+  display: grid; place-items: center;
+  background: var(--fondo);
+  transition: background-color .75s cubic-bezier(.65, 0, .35, 1) .1s;
+  animation: cargaSeguro .3s 7s forwards; /* por si el script falla, nunca tapa la página */
+}
+.carga__centro { display: grid; justify-items: center; gap: clamp(.6rem, 2vh, 1.1rem); }
+.carga__logo {
+  display: block; width: clamp(190px, 44vw, 400px); height: auto;
+  transform-origin: center;
+  transition: transform .95s cubic-bezier(.76, 0, .24, 1);
+  will-change: transform;
+}
+.carga__lema {
+  margin: 0; overflow: hidden;
+  font: 800 clamp(1rem, 2.6vw, 1.6rem)/1.1 var(--titulos);
+  text-transform: uppercase; letter-spacing: .42em; padding-left: .42em;
+  color: var(--gris);
+  transition: opacity .35s ease;
+}
+.carga__lema span { display: block; position: relative; padding-bottom: .55rem; }
+/* raya roja que se llena mientras carga */
+.carga__lema span::after {
+  content: ""; position: absolute; left: 0; right: .42em; bottom: 0; height: 2px;
+  background: var(--rojo); transform-origin: left; transform: scaleX(0);
+}
+.carga.sale { background-color: transparent; }
+.carga.sale .carga__lema { opacity: 0; }
+.carga.fin { opacity: 0; transition: opacity .3s; }
+.cargando .barra__logo img { opacity: 0; animation: cargaSeguro2 .3s 7s forwards; }
+@keyframes cargaSeguro { to { opacity: 0; visibility: hidden; } }
+@keyframes cargaSeguro2 { to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .carga__logo { animation: cargaLogo .9s cubic-bezier(.16, 1, .3, 1) both; }
+  .carga__lema span { animation: subeLinea .9s cubic-bezier(.16, 1, .3, 1) .35s both; }
+  .carga__lema span::after { animation: cargaRaya 1.1s cubic-bezier(.65, 0, .35, 1) .45s forwards; }
+  @keyframes cargaLogo {
+    from { clip-path: inset(0 100% 0 0); filter: blur(8px); opacity: 0; }
+    to { clip-path: inset(0 0 0 0); filter: none; opacity: 1; }
+  }
+  @keyframes cargaRaya { to { transform: scaleX(1); } }
+}

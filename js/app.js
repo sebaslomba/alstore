@@ -448,11 +448,11 @@
   (function entradaPortada() {
     var portada = $(".portada");
     function listo() { portada.classList.add("listo"); }
-    if (document.fonts && document.fonts.ready) {
-      Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 1200); })]).then(function () {
-        requestAnimationFrame(listo);
-      });
-    } else { listo(); }
+    // espera a que termine la carga inicial (js/carga.js), que ya espera a las fuentes
+    var carga = window.AL_CARGA || (document.fonts && document.fonts.ready) || Promise.resolve();
+    Promise.race([carga, new Promise(function (r) { setTimeout(r, 3000); })]).then(function () {
+      requestAnimationFrame(listo);
+    });
   })();
 
   // Títulos de sección que suben al entrar en pantalla

@@ -23,6 +23,6 @@ Es una web estática (HTML, CSS y JavaScript, sin instalar nada). Para verla, ab
 ## Pendiente
 
 - Direcciones escritas de las sucursales (por ahora solo el link al mapa).
-- Productos y fotos reales.
+- Productos, precios y fotos definitivas (las fotos actuales salen del Instagram de la tienda, en baja resolución).
 - Logo en buena calidad (el actual está recortado de una captura de Instagram).
 - Conectar el catálogo al sistema de caja (POS) para tomar productos, precios y stock de ahí. El formato de `js/productos.js` ya está pensado para eso: cada producto tiene un `id` que puede ser el código del POS.

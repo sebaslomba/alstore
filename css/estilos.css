@@ -82,8 +82,17 @@ main { overflow-x: clip; }
 .portada {
   max-width: var(--max); margin: 0 auto;
   padding: clamp(3rem, 8vw, 6.5rem) var(--margen) clamp(3rem, 7vw, 5rem);
-  display: grid; grid-template-columns: 1.35fr 1fr; gap: clamp(2rem, 5vw, 4rem); align-items: center;
+  display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(2rem, 5vw, 4rem); align-items: center;
 }
+.portada__fotos { position: relative; padding: 0 0 18% 18%; width: 100%; max-width: 30rem; justify-self: end; }
+.portada__foto { border-radius: .75rem; aspect-ratio: 4 / 5; object-fit: cover; width: 100%; }
+.portada__foto--chica {
+  position: absolute; left: 0; bottom: 0; width: 46%;
+  border: 6px solid var(--blanco); transform: rotate(-7deg);
+}
+.portada__lado { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem 3rem; align-items: end; }
+.portada__lado .portada__acciones { max-width: 25rem; }
+.portada__lado .portada__datos { grid-template-columns: repeat(3, 1fr); max-width: none; margin: 0; font-size: 1rem; }
 .portada__titulo {
   font-variation-settings: var(--angosta);
   font-weight: 900; text-transform: uppercase;
@@ -156,7 +165,9 @@ main { overflow-x: clip; }
 
 /* Sucursales */
 .sucursales { border-top: 2px solid var(--negro); }
-.sucursales__cuerpo { display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; margin-top: 2rem; }
+.sucursales__cuerpo { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 2rem; margin-top: 2rem; align-items: start; }
+.sucursales__lista { grid-template-columns: 1fr !important; }
+.sucursales__foto { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: .75rem; }
 .sucursales__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.25rem; }
 .sucursal { padding-top: 1rem; border-top: 3px solid var(--rojo); }
 .sucursal h3 { font-size: 1.4rem; font-weight: 800; margin-bottom: .6rem; }
@@ -267,11 +278,16 @@ legend { font-weight: 700; margin-bottom: .5rem; }
   .barra__nav { display: none; }
   .barra__pedido { margin-left: auto; }
   .portada { grid-template-columns: 1fr; padding-top: 3.5rem; }
+  .portada__fotos { padding: 0 0 14% 22%; }
+  .portada__lado { grid-template-columns: 1fr; }
+  .portada__fotos { max-width: 19rem; justify-self: center; }
+  .portada__lado .portada__datos { grid-template-columns: 1fr; }
   .portada__titulo { font-size: clamp(2.6rem, 13.5vw, 5rem); }
   .grilla { grid-template-columns: repeat(2, 1fr); gap: 1.5rem .75rem; }
   .prenda__precio { font-size: 1rem; }
   .prenda__precio small { display: block; margin: 0; }
   .sucursales__cuerpo { grid-template-columns: 1fr; }
+  .sucursales__foto { aspect-ratio: 16 / 10; }
   .ficha[open] { grid-template-columns: 1fr; }
   .ficha__foto { min-height: 0; aspect-ratio: 4 / 3; }
   .ficha__info { padding: 1.25rem; }

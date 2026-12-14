@@ -15,7 +15,7 @@
   document.documentElement.classList.add("con-entradas");
 
   var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  var FONDO = [23, 23, 23];   // #171717, el fondo de la página
+  var FONDO_PAGINA = [23, 23, 23];   // #171717, el fondo de la página
   var ROJO = [227, 51, 59];   // #e3333b
   var DURACION = 950;
 
@@ -35,6 +35,9 @@
     var ctx = cv.getContext("2d");
     var celda = innerWidth < 761 ? 8 : 11;
     var w = 1, h = 1, img = null;
+    // la trama tapa con el mismo color de fondo de la sección (algunas son #1c1c1c)
+    var m = getComputedStyle(sec).backgroundColor.match(/\d+(\.\d+)?/g);
+    var FONDO = m && (m.length < 4 || Number(m[3]) > 0) ? m.slice(0, 3).map(Number) : FONDO_PAGINA;
     // semilla por columna para que el borde no sea una línea recta
     var ruido = [];
 

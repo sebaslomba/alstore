@@ -28,24 +28,12 @@
 .con-entradas .escena .escena__sube { opacity: 0; transform: translateY(1.2rem); }
 .con-entradas .escena.entro .escena__sube { opacity: 1; transform: none; transition: opacity .8s .3s, transform 1s .3s cubic-bezier(.16, 1, .3, 1); }
 
-/* Ofertas: las tarjetas entran de abajo, cada una a su tiempo, y la foto se aleja */
-.con-entradas .escena .oferta { opacity: 0; translate: 0 18vh; rotate: 4deg; }
-.con-entradas .escena.entro .oferta {
-  opacity: 1; translate: 0 0; rotate: 0deg;
-  transition: opacity .6s, translate 1.2s cubic-bezier(.16, 1, .3, 1), rotate 1.2s cubic-bezier(.16, 1, .3, 1);
-}
-.con-entradas .escena .oferta__foto img { scale: 1.35; }
-.con-entradas .escena.entro .oferta__foto img { scale: 1; transition: scale 1.6s cubic-bezier(.16, 1, .3, 1), transform .7s cubic-bezier(.16, 1, .3, 1); }
-.con-entradas .escena .oferta__sello { scale: 0; }
-.con-entradas .escena.entro .oferta__sello { scale: 1; transition: scale .7s cubic-bezier(.34, 1.56, .64, 1); }
-.con-entradas .escena.entro .oferta:nth-child(1), .con-entradas .escena.entro .oferta:nth-child(1) * { transition-delay: .15s; }
-.con-entradas .escena.entro .oferta:nth-child(2), .con-entradas .escena.entro .oferta:nth-child(2) * { transition-delay: .27s; }
-.con-entradas .escena.entro .oferta:nth-child(3), .con-entradas .escena.entro .oferta:nth-child(3) * { transition-delay: .39s; }
-.con-entradas .escena.entro .oferta:nth-child(4), .con-entradas .escena.entro .oferta:nth-child(4) * { transition-delay: .51s; }
-.con-entradas .escena.entro .oferta:nth-child(n+5), .con-entradas .escena.entro .oferta:nth-child(n+5) * { transition-delay: .63s; }
-.con-entradas .escena.entro .oferta__sello { transition-delay: .9s !important; }
-/* después de entrar, el hover de la foto responde al instante */
-.con-entradas .escena.entro .oferta__boton:hover img { transition-delay: 0s !important; }
+/* Tarjetas (.pieza / .carta): la entrada de subida es del layout ([data-entra]);
+   acá solo la foto se aleja y el sello aparece de golpe, la primera vez que entra la sección */
+.con-entradas .escena .carta__foto img { scale: 1.3; }
+.con-entradas .escena.entro .carta__foto img { scale: 1; transition: scale 1.6s cubic-bezier(.16, 1, .3, 1) calc(.15s + var(--n, 0) * .08s), transform 1s cubic-bezier(.16, 1, .3, 1); }
+.con-entradas .escena .pieza .sello { scale: 0; }
+.con-entradas .escena.entro .pieza .sello { scale: 1; transition: scale .7s cubic-bezier(.34, 1.56, .64, 1) .75s; }
 
 /* Fotos sueltas (sucursales, pila por mayor) se alejan al entrar */
 .con-entradas .escena .sucursales__foto { clip-path: inset(0 0 100% 0 round var(--radio)); scale: 1.15; }

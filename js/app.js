@@ -84,7 +84,8 @@
 
   /* ---------- Catálogo ---------- */
   var contCats = $("[data-categorias]");
-  var cats = [["todo", "Todo"]].concat(Object.keys(CATEGORIAS).map(function (k) { return [k, CATEGORIAS[k]]; }));
+  var hayOfertas = PRODUCTOS.some(function (p) { return p.antes && !p.agotado; });
+  var cats = [["todo", "Todo"]].concat(hayOfertas ? [["ofertas", "Ofertas"]] : [], Object.keys(CATEGORIAS).map(function (k) { return [k, CATEGORIAS[k]]; }));
   contCats.innerHTML = cats.map(function (c) {
     return '<button type="button" role="tab" data-cat="' + c[0] + '" aria-selected="' + (c[0] === "todo") + '">' + esc(c[1]) + "</button>";
   }).join("");
@@ -139,7 +140,7 @@
       var desde = Math.min.apply(null, de.map(function (p) { return p.precio; }));
       var conFoto = de.filter(function (p) { return p.imagen && !p.agotado; });
       var foto = conFoto.length ? '<img src="' + esc(conFoto[0].imagen) + '" alt="" loading="lazy">' : dibujo(k);
-      return '<button type="button" class="rubro rubro--' + n + '" data-rubro="' + k + '">' +
+      return '<button type="button" class="rubro rubro--' + n + '" data-rubro="' + k + '" data-entra style="--n:' + n + '">' +
         '<span class="rubro__foto">' + foto + "</span>" +
         '<span class="rubro__texto"><strong>' + esc(CATEGORIAS[k]) + "</strong><small>" + de.length + (de.length === 1 ? " modelo" : " modelos") + ", desde " + gs(desde) + "</small></span>" +
         '<svg class="rubro__flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +
@@ -165,7 +166,8 @@
   function pintarGrilla() {
     var q = normal(estado.busqueda);
     var lista = PRODUCTOS.filter(function (p) {
-      if (estado.categoria !== "todo" && p.categoria !== estado.categoria) return false;
+      if (estado.categoria === "ofertas") { if (!p.antes) return false; }
+      else if (estado.categoria !== "todo" && p.categoria !== estado.categoria) return false;
       if (!q) return true;
       return normal(p.nombre + " " + CATEGORIAS[p.categoria] + " " + p.colores.join(" ")).indexOf(q) !== -1;
     });
@@ -639,47 +641,100 @@
     });
   })();
 
-  /* ---------- Ofertas ---------- */
-  (function ofertas() {
-    var cont = $("[data-ofertas]");
-    var lista = PRODUCTOS.filter(function (p) { return p.antes && !p.agotado; });
-    if (!lista.length) { cont.closest("section").hidden = true; return; }
-    cont.innerHTML = lista.map(function (p, i) {
-      var desc = Math.round((1 - p.precio / p.antes) * 100);
-      return '<li class="oferta oferta--' + (i % 3) + '"><button type="button" class="oferta__boton" data-abrir="' + esc(p.id) + '">' +
-        '<span class="oferta__foto"><img src="' + esc(p.imagen) + '" alt="" loading="lazy"></span>' +
-        '<span class="oferta__sello" aria-hidden="true">−' + desc + "%</span>" +
-        '<span class="oferta__nombre">' + esc(p.nombre) + "</span>" +
-        '<span class="oferta__precios"><s>' + gs(p.antes) + "</s><strong>" + gs(p.precio) + "</strong></span>" +
-        '<span class="sr">' + desc + "% menos</span></button></li>";
-    }).join("");
+  /* ---------- Tarjetas de las escenas ---------- */
+  function descuento(p) { return p.antes ? Math.round((1 - p.precio / p.antes) * 100) : 0; }
+  function preciosHTML(p) {
+    return '<span class="carta__precios">' + (p.antes ? "<s>" + gs(p.antes) + "</s>" : "") + "<strong>" + gs(p.precio) + "</strong></span>";
+  }
+  function fotoHTML(p) {
+    return '<span class="carta__foto">' + (p.imagen ? '<img src="' + esc(p.imagen) + '" alt="" loading="lazy">' : dibujo(p.categoria)) + "</span>";
+  }
+  // sello: el círculo rojo girado con el descuento o el puesto
+  function selloHTML(texto, extra) {
+    return '<span class="sello' + (extra ? " " + extra : "") + '" aria-hidden="true">' + texto + "</span>";
+  }
+  function leerSello(p, puesto) {
+    return puesto ? "Puesto " + puesto + ": " : p.antes ? descuento(p) + "% menos: " : "";
+  }
+  // Una prenda en una tarjeta: tipo = gigante | chica
+  function carta(p, tipo, n, sello, puesto, cinta) {
+    return '<li class="pieza pieza--' + tipo + '" data-entra style="--n:' + n + '">' +
+      '<button type="button" class="carta carta--' + tipo + '" data-abrir="' + esc(p.id) + '" data-inclinar>' +
+      fotoHTML(p) + sello + (cinta ? '<span class="carta__cinta" aria-hidden="true">' + cinta + "</span>" : "") +
+      '<span class="carta__info"><span class="sr">' + leerSello(p, puesto) + '</span><span class="carta__nombre">' + esc(p.nombre) + "</span>" + preciosHTML(p) + "</span>" +
+      "</button></li>";
+  }
+  // Dos prendas en una misma tarjeta, que se turnan adelante
+  function duo(a, b, n, sellos, titulo, puestos) {
+    function una(p, i) {
+      return '<button type="button" class="duo__prenda duo__prenda--' + i + '" data-abrir="' + esc(p.id) + '">' +
+        fotoHTML(p) + sellos[i] +
+        '<span class="carta__info"><span class="sr">' + leerSello(p, puestos && puestos[i]) + '</span><span class="carta__nombre">' + esc(p.nombre) + "</span>" + preciosHTML(p) + "</span></button>";
+    }
+    return '<li class="pieza pieza--doble" data-entra style="--n:' + n + '">' +
+      '<div class="carta carta--doble duo" data-duo data-inclinar>' +
+      '<p class="duo__titulo" aria-hidden="true">' + titulo + "</p>" + una(a, 0) + una(b, 1) + "</div></li>";
+  }
+  // Arma el tablero: 1 gigante, 1 doble y hasta 3 chicas, según cuántas prendas haya
+  function tablero(lista, sello, opciones) {
+    var html = "", n = 1;
+    if (lista[0]) html += carta(lista[0], "gigante", n++, sello(lista[0], 0, "gigante"), opciones.puesto && 1, opciones.cinta);
+    var resto = lista.slice(1);
+    if (resto.length >= 2) {
+      html += duo(resto[0], resto[1], n++, [sello(resto[0], 1), sello(resto[1], 2)], opciones.duo, opciones.puesto && [2, 3]);
+      resto = resto.slice(2);
+    }
+    resto.slice(0, 3).forEach(function (p) {
+      var i = lista.indexOf(p);
+      html += carta(p, "chica", n++, sello(p, i), opciones.puesto && i + 1);
+    });
+    return html;
+  }
+  function abrirDesde(cont) {
     cont.addEventListener("click", function (e) {
       var b = e.target.closest("[data-abrir]");
       if (b) abrirFicha(b.dataset.abrir);
     });
+  }
+
+  /* ---------- 01 Ofertas ---------- */
+  (function ofertas() {
+    var cont = $("[data-ofertas]");
+    var lista = PRODUCTOS.filter(function (p) { return p.antes && !p.agotado; })
+      .sort(function (a, b) { return descuento(b) - descuento(a); });
+    if (!lista.length) { cont.closest("section").hidden = true; return; }
+    cont.setAttribute("role", "list");
+    cont.innerHTML = tablero(lista, function (p, i, tipo) {
+      return selloHTML("−" + descuento(p) + "%", tipo === "gigante" ? "sello--gigante" : "");
+    }, { duo: "Dúo en oferta", cinta: "La más rebajada" });
+    $$(".pieza", cont).forEach(function (li) { li.setAttribute("role", "listitem"); });
+    abrirDesde(cont);
+    var mas = $("[data-ver-ofertas]");
+    var mostradas = $$("[data-abrir]", cont).length;
+    if (lista.length > mostradas) mas.firstChild.textContent = "Ver las " + lista.length + " ofertas ";
+    mas.addEventListener("click", function () {
+      if (estado.modo !== "minorista") cambiarModo("minorista");
+      elegirCategoria("ofertas");
+      irACatalogo();
+    });
+    // cinta que corre abajo con los descuentos
+    var txt = lista.map(function (p) { return esc(p.nombre) + " <b>−" + descuento(p) + "%</b>"; }).join(" <i>✦</i> ") + " <i>✦</i> ";
+    $("[data-cinta-ofertas]").innerHTML = "<span>" + txt + "</span><span>" + txt + "</span>";
   })();
 
-  /* ---------- Lo más candente ---------- */
+  /* ---------- 02 Lo más candente ---------- */
   (function candente() {
     var cont = $("[data-candente]");
     var lista = PRODUCTOS.filter(function (p) { return p.candente && p.imagen; })
-      .sort(function (a, b) { return a.candente - b.candente; }).slice(0, 5);
+      .sort(function (a, b) { return a.candente - b.candente; }).slice(0, 6);
     if (!lista.length) { cont.closest("section").hidden = true; return; }
-    cont.innerHTML = lista.map(function (p, i) {
-      return '<li class="top top--' + (i + 1) + '" data-velocidad="' + [0.06, -0.08, 0.12, -0.04, 0.1][i] + '">' +
-        '<button type="button" class="top__boton" data-abrir="' + esc(p.id) + '">' +
-        '<span class="top__puesto" aria-hidden="true">' + (i + 1) + "</span>" +
-        '<span class="top__foto"><img src="' + esc(p.imagen) + '" alt="" loading="lazy"></span>' +
-        '<span class="top__texto"><span class="sr">Puesto ' + (i + 1) + ": </span>" + esc(p.nombre) + "<small>" + gs(p.precio) + "</small></span>" +
-        "</button></li>";
-    }).join("");
-    cont.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-abrir]");
-      if (b) abrirFicha(b.dataset.abrir);
-    });
+    cont.innerHTML = tablero(lista, function (p, i, tipo) {
+      return selloHTML((tipo === "gigante" ? "#" : "") + (i + 1), "sello--puesto" + (tipo === "gigante" ? " sello--gigante" : ""));
+    }, { duo: "Los que siguen", cinta: "El más vendido", puesto: true });
+    abrirDesde(cont);
   })();
 
-  /* ---------- Por mayor: ejemplo de precios y pila de seis prendas ---------- */
+  /* ---------- 03 Por mayor: ejemplo de precios y pila de seis prendas ---------- */
   (function mayor() {
     $$("[data-minimo]").forEach(function (el) { el.textContent = T.mayoristaMinimo; });
     var ej = PRODUCTOS.filter(function (p) { return !p.agotado && p.imagen; }).slice(0, 3);
@@ -692,98 +747,100 @@
       if (p.imagen && !p.agotado && !vistas[p.categoria]) { vistas[p.categoria] = 1; fotos.push(p.imagen); }
     });
     PRODUCTOS.forEach(function (p) { if (p.imagen && !p.agotado && fotos.indexOf(p.imagen) < 0) fotos.push(p.imagen); });
-    fotos = fotos.slice(0, T.mayoristaMinimo);
+    fotos = fotos.slice(0, Math.min(8, T.mayoristaMinimo));
+    var n = fotos.length;
+    // cada prenda entra desde otro lado (arriba o abajo, sin pasar por encima del texto)
     $("[data-pila-mayor]").innerHTML = fotos.map(function (f, i) {
-      return '<img src="' + esc(f) + '" alt="" loading="lazy" style="--i:' + i + '">';
+      var lado = i % 2 ? 1 : -1;
+      return '<img src="' + esc(f) + '" alt="" loading="lazy" style="--i:' + i + ";--ox:" + (25 + (i * 37) % 25) + "vw;--oy:" +
+        lado * (60 + (i * 23) % 30) + "vh;--or:" + lado * (18 + (i * 29) % 25) + "deg;--r:" + ((i - (n - 1) / 2) * 3.2).toFixed(1) + 'deg">';
     }).join("");
+    var sec = $(".mayor"), cuenta = $("[data-cuenta]"), reloj = null;
+    function llenar() {
+      clearInterval(reloj);
+      var k = 0;
+      cuenta.textContent = 0;
+      sec.classList.add("mayor--cae");
+      setTimeout(function () {
+        reloj = setInterval(function () {
+          cuenta.textContent = ++k;
+          if (k >= n) { clearInterval(reloj); sec.classList.add("mayor--completa"); }
+        }, 260);
+      }, 380);
+    }
+    function vaciar() {
+      clearInterval(reloj);
+      sec.classList.remove("mayor--cae", "mayor--completa");
+      cuenta.textContent = 0;
+    }
+    if (sinMovimiento) { cuenta.textContent = n; sec.classList.add("mayor--cae", "mayor--completa"); return; }
+    document.addEventListener("alstore:pantalla", function (e) {
+      if (e.detail.id !== "por-mayor") return;
+      if (e.detail.activa) llenar(); else vaciar();
+    });
   })();
 
-  /* ---------- Movimiento atado al scroll ---------- */
-  (function scroll() {
-    var ofertas = $(".ofertas"), pista = $("[data-ofertas]"), barraOf = $(".ofertas__barra span");
-    var mayorSec = $(".mayor"), pilaImgs = $$("[data-pila-mayor] img"), cuenta = $("[data-cuenta]");
-    var tops = $$("[data-velocidad]");
+  /* ---------- Escenas: cada sección es una pantalla; avisan cuando entran y salen ---------- */
+  (function escenas() {
+    var secs = $$("[data-pantalla]");
     var portada = $(".portada");
-    var ancho = window.matchMedia("(min-width: 761px)");
-    var n = pilaImgs.length;
-    // de dónde sale cada prenda antes de caer en la pila
-    var origen = pilaImgs.map(function (_, i) {
-      // entran desde la derecha, arriba o abajo, sin pasar por encima del texto
-      var lado = i % 2 ? 1 : -1;
-      return { x: 25 + (i * 37) % 25, y: lado * (55 + (i * 23) % 30), r: lado * (18 + (i * 29) % 25) };
-    });
-
-    function avance(sec) {
-      var r = sec.getBoundingClientRect();
-      var recorrido = r.height - innerHeight;
-      return recorrido > 0 ? Math.min(1, Math.max(0, -r.top / recorrido)) : 1;
+    function avisar(sec, activa) {
+      if (sec.classList.contains("pantalla--activa") === activa) return;
+      sec.classList.toggle("pantalla--activa", activa);
+      document.dispatchEvent(new CustomEvent("alstore:pantalla", { detail: { id: sec.id, activa: activa } }));
     }
-    function suave(k) { return 1 - Math.pow(1 - k, 3); }
+    if (!("IntersectionObserver" in window)) { secs.forEach(function (s) { avisar(s, true); }); return; }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        // entra cuando ocupa más de la mitad de la pantalla; se apaga recién cuando se fue del todo
+        var lleno = e.intersectionRect.height / Math.min(innerHeight, e.boundingClientRect.height || innerHeight);
+        if (lleno >= 0.55) avisar(e.target, true);
+        else if (!e.isIntersecting) avisar(e.target, false);
+      });
+    }, { threshold: [0, 0.2, 0.4, 0.55, 0.7, 0.9, 1] });
+    secs.forEach(function (s) { io.observe(s); });
 
-    function medir() {
-      // Ofertas: en PC la sección es tan alta como lo que tiene que correr la pista
-      if (ancho.matches && !sinMovimiento) {
-        var sobra = pista.scrollWidth - pista.clientWidth;
-        ofertas.style.height = (innerHeight + Math.max(0, sobra)) + "px";
-        ofertas.classList.add("ofertas--fija");
-      } else {
-        ofertas.style.height = "";
-        ofertas.classList.remove("ofertas--fija");
-        pista.style.transform = "";
-      }
-      mayorSec.classList.toggle("mayor--fija", !sinMovimiento);
-      cuadro();
-    }
-
+    var pendiente = false;
     function cuadro() {
       pendiente = false;
-      var y = window.scrollY;
-      document.body.classList.toggle("en-portada", y < portada.offsetHeight - 80);
-
-      if (ofertas.classList.contains("ofertas--fija")) {
-        var po = avance(ofertas);
-        var sobra = pista.scrollWidth - pista.clientWidth;
-        pista.style.transform = "translate3d(" + (-po * sobra) + "px,0,0)";
-        barraOf.style.transform = "scaleX(" + po + ")";
-        ofertas.style.setProperty("--p", po.toFixed(3));
-      }
-
-      if (!sinMovimiento) {
-        // Por mayor: cada prenda cae en su tramo del recorrido
-        var pm = avance(mayorSec);
-        var llegaron = 0;
-        pilaImgs.forEach(function (img, i) {
-          var ini = i / (n + 1.5), fin = (i + 1) / (n + 1.5);
-          var k = Math.min(1, Math.max(0, (pm - ini) / (fin - ini)));
-          if (k >= 1) llegaron++;
-          var e = suave(k), o = origen[i];
-          var finR = (i - (n - 1) / 2) * 3.2;
-          img.style.transform = "translate(" + ((1 - e) * o.x) + "vw," + ((1 - e) * o.y + -i * 0.4) + "vh) rotate(" + ((1 - e) * o.r + finR) + "deg)";
-          img.style.opacity = k > 0 ? 1 : 0;
-        });
-        cuenta.textContent = llegaron;
-        mayorSec.classList.toggle("mayor--completa", llegaron >= n);
-
-        // Lo más candente: cada foto sube a su propio ritmo
-        var mitad = innerHeight / 2;
-        tops.forEach(function (el) {
-          var r = el.getBoundingClientRect();
-          if (r.bottom < -200 || r.top > innerHeight + 200) return;
-          el.style.setProperty("--y", ((r.top + r.height / 2 - mitad) * Number(el.dataset.velocidad)).toFixed(1) + "px");
-        });
-      }
+      document.body.classList.toggle("en-portada", window.scrollY < portada.offsetHeight - 80);
     }
-    var pendiente = false;
     addEventListener("scroll", function () { if (!pendiente) { pendiente = true; requestAnimationFrame(cuadro); } }, { passive: true });
-    addEventListener("resize", medir);
-    addEventListener("load", medir);
-    if (sinMovimiento) { cuenta.textContent = n; mayorSec.classList.add("mayor--completa"); }
-    medir();
+    cuadro();
   })();
 
-  // Las fichas de "Cómo comprar" y el mosaico se destapan al entrar en pantalla
+  /* ---------- Movimiento de las tarjetas ---------- */
+  (function movimiento() {
+    // Dúos: las dos prendas se turnan adelante mientras la escena está en pantalla
+    var duos = $$("[data-duo]");
+    if (!sinMovimiento) {
+      setInterval(function () {
+        duos.forEach(function (d) {
+          if (d.matches(":hover") || !d.closest(".pantalla--activa") || document.hidden) return;
+          d.classList.toggle("duo--vuelta");
+        });
+      }, 3400);
+    }
+    // En PC las tarjetas se inclinan hacia el mouse
+    if (sinMovimiento || !window.matchMedia("(pointer: fine)").matches) return;
+    $$("[data-inclinar]").forEach(function (c) {
+      c.addEventListener("pointermove", function (e) {
+        var r = c.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+        c.style.setProperty("--ry", (x * 7).toFixed(2) + "deg");
+        c.style.setProperty("--rx", (-y * 7).toFixed(2) + "deg");
+        c.style.setProperty("--mx", ((x + 0.5) * 100).toFixed(1) + "%");
+        c.style.setProperty("--my", ((y + 0.5) * 100).toFixed(1) + "%");
+      });
+      c.addEventListener("pointerleave", function () {
+        c.style.setProperty("--rx", "0deg"); c.style.setProperty("--ry", "0deg");
+      });
+    });
+  })();
+
+  // Las fichas de "Cómo comprar" se destapan al entrar en pantalla
   (function destapar() {
-    var els = $$(".rubro, .como__pasos li, .top");
+    var els = $$(".como__pasos li");
     if (!("IntersectionObserver" in window) || sinMovimiento) { els.forEach(function (el) { el.classList.add("visible"); }); return; }
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); } });

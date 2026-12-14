@@ -203,26 +203,6 @@ kbd {
   .js .listo .portada__boton, .js .listo .portada__pie { opacity: 1; transform: none; }
 }
 
-/* Cursor de vidrio (solo con mouse) */
-.cursor, .estela { display: none; }
-@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .cursor {
-    display: grid; place-items: center; position: fixed; z-index: 90; top: 0; left: 0;
-    width: 2.25rem; height: 2.25rem; margin: -1.125rem 0 0 -1.125rem; border-radius: 999px; pointer-events: none;
-    border: 1px solid rgba(255, 255, 255, .45);
-    background: rgba(255, 255, 255, .06);
-    backdrop-filter: blur(4px) saturate(160%); -webkit-backdrop-filter: blur(4px) saturate(160%);
-    transition: width .35s cubic-bezier(.16, 1, .3, 1), height .35s cubic-bezier(.16, 1, .3, 1), margin .35s cubic-bezier(.16, 1, .3, 1), background .3s, border-color .3s, opacity .3s;
-    opacity: 0;
-  }
-  .cursor.activo { opacity: 1; }
-  .cursor.sobre { width: 3.25rem; height: 3.25rem; margin: -1.625rem 0 0 -1.625rem; border-color: rgba(227, 51, 59, .8); background: rgba(227, 51, 59, .12); }
-  .cursor.ver { width: 5rem; height: 5rem; margin: -2.5rem 0 0 -2.5rem; background: rgba(23, 23, 23, .35); border-color: rgba(255, 255, 255, .6); }
-  .cursor span { font: 800 .95rem/1 var(--titulos); text-transform: uppercase; letter-spacing: .04em; opacity: 0; transition: opacity .2s; }
-  .cursor.ver span { opacity: 1; }
-  .estela { display: block; position: fixed; inset: 0; z-index: 89; pointer-events: none; width: 100vw; height: 100vh; }
-}
-
 /* Títulos de sección: suben al entrar en pantalla */
 .titulo-seccion .linea > span { display: block; }
 @media (prefers-reduced-motion: no-preference) {

@@ -448,50 +448,10 @@
     tit.forEach(function (t) { io.observe(t); });
   })();
 
-  // Cursor de vidrio con estela roja, y botones que se acercan al mouse
-  (function cursor() {
+  // Botones que se acercan al mouse
+  (function magneticos() {
     var fino = window.matchMedia("(pointer: fine)").matches;
     if (!fino || sinMovimiento) return;
-    var c = $("[data-cursor]"), txt = $("[data-cursor-texto]");
-    var cv = $("[data-estela]"), ctx = cv.getContext("2d");
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var mx = -100, my = -100, cx = -100, cy = -100;
-    var puntos = [];
-    function medir() { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-    medir(); addEventListener("resize", medir);
-
-    document.addEventListener("pointermove", function (e) {
-      if (e.pointerType && e.pointerType !== "mouse") return;
-      mx = e.clientX; my = e.clientY;
-      c.classList.add("activo");
-      var ult = puntos[puntos.length - 1];
-      if (ult && Math.hypot(ult.x - mx, ult.y - my) > 140) puntos = [];
-      puntos.push({ x: mx, y: my, t: performance.now() });
-      var el = e.target.closest ? e.target.closest(".prenda__boton, .rubro, .oferta__boton, .top__boton, a, button, [role=option], input, select, label") : null;
-      var esPrenda = el && /prenda__boton|rubro|oferta__boton|top__boton/.test(el.className);
-      c.classList.toggle("ver", !!esPrenda);
-      c.classList.toggle("sobre", !!el && !esPrenda);
-      txt.textContent = esPrenda ? "Ver" : "";
-    });
-    document.addEventListener("pointerleave", function () { c.classList.remove("activo"); });
-
-    function bucle(ahora) {
-      cx += (mx - cx) * 0.2; cy += (my - cy) * 0.2;
-      c.style.transform = "translate3d(" + cx + "px," + cy + "px,0)";
-      // estela tipo cometa: se desvanece en 350 ms
-      ctx.clearRect(0, 0, innerWidth, innerHeight);
-      puntos = puntos.filter(function (p) { return ahora - p.t < 350; });
-      for (var i = 1; i < puntos.length; i++) {
-        var a = puntos[i - 1], b = puntos[i];
-        var vida = 1 - (ahora - b.t) / 350;
-        ctx.strokeStyle = "rgba(227, 51, 59," + (vida * 0.55) + ")";
-        ctx.lineWidth = vida * 5;
-        ctx.lineCap = "round";
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      }
-      requestAnimationFrame(bucle);
-    }
-    requestAnimationFrame(bucle);
 
     // Botones magnéticos
     $$(".portada .boton, .barra__pedido, .mayor .boton").forEach(function (b) {

@@ -13,12 +13,14 @@
   <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
+  <div class="fondo" aria-hidden="true"></div>
+
   <!-- Entrada -->
   <main class="entrada" data-vista="login" hidden>
     <form class="entrada__caja" data-form-login>
       <img src="/img/logo-al-store-claro.png" alt="AL Store" width="160" height="85">
-      <h1>Panel de la tienda</h1>
-      <p>Productos, stock y pedidos.</p>
+      <h1 class="titulo">Panel de<br><span>la tienda</span></h1>
+      <p>Prendas, ofertas, pedidos y caja en un solo lugar.</p>
       <label class="campo">
         <span>Contraseña</span>
         <input type="password" name="clave" autocomplete="current-password" required autofocus>
@@ -30,71 +32,90 @@
 
   <div class="app" data-vista="app" hidden>
     <header class="cab">
-      <a class="cab__logo" href="/" title="Ver la tienda">
+      <button class="cab__logo" data-ir="inicio" aria-label="Inicio del panel">
         <img src="/img/logo-al-store-claro.png" alt="AL Store" width="96" height="51">
-      </a>
-      <nav class="pestanas" role="tablist" aria-label="Secciones del panel">
-        <button role="tab" data-ir="productos" aria-selected="true">Productos</button>
-        <button role="tab" data-ir="pedidos" aria-selected="false">Pedidos <span class="burbuja" data-burbuja hidden></span></button>
-        <button role="tab" data-ir="finanzas" aria-selected="false">Finanzas</button>
-        <button role="tab" data-ir="ajustes" aria-selected="false">Ajustes</button>
+      </button>
+      <nav class="menu" aria-label="Secciones del panel">
+        <button data-ir="inicio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4Z"/></svg><span>Inicio</span>
+        </button>
+        <button data-ir="pedidos">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span>Pedidos</span><b class="burbuja" data-burbuja hidden></b>
+        </button>
+        <button data-ir="productos">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 5.5 5.5 10 7 9.5V20h10V9.5l1.5.5L20 5.5 16 3a4 4 0 0 1-8 0Z"/></svg><span>Prendas</span>
+        </button>
+        <button data-ir="ofertas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12Z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span>Ofertas</span>
+        </button>
+        <button data-ir="finanzas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Caja</span>
+        </button>
+        <button data-ir="ajustes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Ajustes</span>
+        </button>
       </nav>
       <div class="cab__acciones">
-        <a class="boton boton--fantasma boton--chico" href="/" target="_blank" rel="noopener">Ver tienda</a>
-        <button class="boton boton--fantasma boton--chico" data-salir>Salir</button>
+        <a class="boton boton--vidrio boton--chico" href="/" target="_blank" rel="noopener">Ver tienda ↗</a>
+        <button class="boton boton--vidrio boton--chico" data-salir>Salir</button>
       </div>
     </header>
 
-    <!-- Productos -->
-    <section class="seccion" data-seccion="productos">
-      <div class="seccion__cab">
-        <div>
-          <h1>Productos</h1>
-          <p class="resumen" data-resumen-productos></p>
-        </div>
-        <button class="boton boton--rojo" data-nuevo-producto>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Nuevo producto
+    <!-- ===================== Inicio ===================== -->
+    <section class="seccion" data-seccion="inicio">
+      <div class="saludo">
+        <p class="saludo__fecha" data-fecha-hoy></p>
+        <h1 class="titulo">Hola,<br><span>AL Store</span></h1>
+      </div>
+
+      <div class="tiles" data-tiles></div>
+
+      <div class="atajos-grandes">
+        <button class="atajo" data-accion="nueva-prenda">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <b>Cargar prenda</b><span>Foto, precio y talles</span>
+        </button>
+        <button class="atajo" data-accion="nueva-oferta">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12Z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>
+          <b>Poner en oferta</b><span>Elegí la prenda y el precio</span>
+        </button>
+        <button class="atajo" data-accion="nuevo-gasto">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM4 11h16M8 15h3"/></svg>
+          <b>Anotar en la caja</b><span>Un gasto o una venta del local</span>
         </button>
       </div>
 
-      <div class="vacio-catalogo" data-sin-catalogo hidden>
-        <h2>Todavía no hay productos en el panel</h2>
-        <p>Podés empezar con las prendas que ya se ven en la web y editarlas desde acá.</p>
-        <button class="boton boton--rojo" data-importar>Cargar los productos de la web</button>
+      <div class="dos-columnas">
+        <article class="tarjeta">
+          <header class="tarjeta__cab"><h2>Últimos pedidos</h2><button class="enlace" data-ir="pedidos">Ver todos →</button></header>
+          <ul class="lista-simple" data-ultimos-pedidos></ul>
+        </article>
+        <article class="tarjeta">
+          <header class="tarjeta__cab"><h2>Se están acabando</h2><button class="enlace" data-ir-filtro="poco">Ver prendas →</button></header>
+          <ul class="lista-simple" data-se-acaban></ul>
+        </article>
       </div>
-
-      <div class="filtros" data-filtros-productos>
-        <label class="buscar">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-          <input type="search" placeholder="Buscar por nombre o código" data-buscar-producto aria-label="Buscar producto">
-        </label>
-        <select data-filtro-categoria aria-label="Categoría"></select>
-        <div class="chips" role="group" aria-label="Filtrar por stock" data-filtro-stock>
-          <button aria-pressed="true" data-valor="todos">Todos</button>
-          <button aria-pressed="false" data-valor="poco">Poco stock</button>
-          <button aria-pressed="false" data-valor="agotados">Agotados</button>
-          <button aria-pressed="false" data-valor="ofertas">Ofertas</button>
-          <button aria-pressed="false" data-valor="ocultos">Ocultos</button>
-        </div>
-      </div>
-
-      <ul class="productos" data-lista-productos></ul>
-      <p class="nada" data-nada-productos hidden>No hay productos con ese filtro.</p>
     </section>
 
-    <!-- Pedidos -->
+    <!-- ===================== Pedidos ===================== -->
     <section class="seccion" data-seccion="pedidos" hidden>
       <div class="seccion__cab">
         <div>
-          <h1>Pedidos</h1>
-          <p class="resumen">Llegan desde la web cuando el cliente toca "Enviar por WhatsApp". El código aparece en el mensaje.</p>
+          <h1 class="titulo titulo--hueco">Pedidos</h1>
+          <p class="bajada">Cada pedido que un cliente manda por WhatsApp desde la web aparece acá con el mismo código. Tocá uno para ver el detalle y cambiarle el estado.</p>
         </div>
-        <button class="boton boton--fantasma" data-recargar-pedidos>
+        <button class="boton boton--vidrio" data-recargar-pedidos>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg> Actualizar
         </button>
       </div>
 
-      <div class="tarjetas-resumen" data-resumen-pedidos></div>
+      <ol class="pasos-guia" aria-label="Cómo avanza un pedido">
+        <li><b>Nuevo</b><span>llegó por WhatsApp</span></li>
+        <li><b>Confirmado</b><span>se descuenta del stock</span></li>
+        <li><b>Pagado</b><span>ya cobraste</span></li>
+        <li><b>Enviado</b><span>salió el paquete</span></li>
+        <li><b>Entregado</b><span>listo</span></li>
+      </ol>
 
       <div class="filtros">
         <label class="buscar">
@@ -108,19 +129,92 @@
       <p class="nada" data-nada-pedidos hidden>No hay pedidos con ese filtro.</p>
     </section>
 
-    <!-- Finanzas -->
+    <!-- ===================== Prendas ===================== -->
+    <section class="seccion" data-seccion="productos" hidden>
+      <div class="seccion__cab">
+        <div>
+          <h1 class="titulo titulo--hueco">Prendas</h1>
+          <p class="bajada" data-resumen-productos></p>
+        </div>
+        <button class="boton boton--rojo" data-nuevo-producto>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Cargar prenda
+        </button>
+      </div>
+
+      <div class="vacio-catalogo" data-sin-catalogo hidden>
+        <h2>Todavía no hay prendas en el panel</h2>
+        <p>Podés empezar con las que ya se ven en la web y editarlas desde acá.</p>
+        <button class="boton boton--rojo" data-importar>Cargar las prendas de la web</button>
+      </div>
+
+      <div class="filtros" data-filtros-productos>
+        <label class="buscar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+          <input type="search" placeholder="Buscar prenda" data-buscar-producto aria-label="Buscar prenda">
+        </label>
+        <select data-filtro-stock aria-label="Mostrar">
+          <option value="todos">Mostrar todas</option>
+          <option value="poco">Con poco stock</option>
+          <option value="agotados">Agotadas</option>
+          <option value="ocultos">Ocultas de la web</option>
+        </select>
+      </div>
+      <div class="chips chips--categorias" role="group" aria-label="Categoría" data-filtro-categoria></div>
+
+      <ul class="grilla" data-lista-productos></ul>
+      <p class="nada" data-nada-productos hidden>No hay prendas con ese filtro.</p>
+    </section>
+
+    <!-- ===================== Ofertas ===================== -->
+    <section class="seccion" data-seccion="ofertas" hidden>
+      <div class="seccion__cab">
+        <div>
+          <h1 class="titulo titulo--hueco">Ofertas</h1>
+          <p class="bajada">Las prendas de esta lista salen en la sección Ofertas de la web, con el precio normal tachado y el descuento en un sello rojo.</p>
+        </div>
+      </div>
+
+      <div class="interruptor-grande" data-ofertas-estado>
+        <div>
+          <b data-ofertas-titulo>Ofertas encendidas</b>
+          <span data-ofertas-texto></span>
+        </div>
+        <label class="interruptor interruptor--grande">
+          <input type="checkbox" data-ofertas-activas aria-label="Mostrar la sección Ofertas en la web">
+        </label>
+      </div>
+
+      <div class="atajos-grandes atajos-grandes--dos">
+        <button class="atajo" data-accion="nueva-oferta">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12Z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>
+          <b>Sumar una prenda que ya existe</b><span>La elegís y le ponés el precio de oferta</span>
+        </button>
+        <button class="atajo" data-accion="prenda-en-oferta">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <b>Cargar una prenda nueva en oferta</b><span>Con su foto, talles y precio</span>
+        </button>
+      </div>
+
+      <ul class="grilla grilla--ofertas" data-lista-ofertas></ul>
+      <div class="vacio-catalogo" data-nada-ofertas hidden>
+        <h2>No hay prendas en oferta</h2>
+        <p>Sumá alguna con los botones de arriba. Mientras la lista esté vacía, la web no muestra la sección.</p>
+      </div>
+    </section>
+
+    <!-- ===================== Caja (finanzas) ===================== -->
     <section class="seccion" data-seccion="finanzas" hidden>
       <div class="seccion__cab">
         <div>
-          <h1>Finanzas</h1>
-          <p class="resumen">Ventas de la web (pedidos confirmados) más lo que cargues a mano: ventas del local y gastos.</p>
+          <h1 class="titulo titulo--hueco">Caja</h1>
+          <p class="bajada">Junta lo que se vende por la web con lo que anotes a mano: ventas del local y gastos.</p>
         </div>
         <div class="seccion__botones">
-          <button class="boton boton--fantasma" data-exportar>
+          <button class="boton boton--vidrio" data-exportar>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Exportar
           </button>
           <button class="boton boton--rojo" data-nuevo-movimiento>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Registrar
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Anotar
           </button>
         </div>
       </div>
@@ -132,34 +226,34 @@
         <button aria-pressed="false" data-valor="anio">Este año</button>
       </div>
 
-      <div class="tarjetas-resumen tarjetas-resumen--finanzas" data-kpis></div>
+      <div class="kpis" data-kpis></div>
 
       <div class="paneles">
-        <article class="panel panel--ancho">
-          <header><h2>Ingresos por semana</h2><p data-grafico-nota></p></header>
+        <article class="tarjeta panel--ancho">
+          <header class="tarjeta__cab"><h2 data-grafico-titulo>Ingresos por semana</h2><p data-grafico-nota></p></header>
           <div class="barras" data-grafico-semanas></div>
         </article>
-        <article class="panel">
-          <header><h2>De dónde vienen</h2></header>
+        <article class="tarjeta">
+          <header class="tarjeta__cab"><h2>De dónde viene la plata</h2></header>
           <ul class="ranking" data-por-canal></ul>
         </article>
-        <article class="panel">
-          <header><h2>En qué se gasta</h2></header>
+        <article class="tarjeta">
+          <header class="tarjeta__cab"><h2>En qué se gasta</h2></header>
           <ul class="ranking" data-por-categoria></ul>
         </article>
-        <article class="panel">
-          <header><h2>Lo más vendido en la web</h2></header>
+        <article class="tarjeta">
+          <header class="tarjeta__cab"><h2>Lo más vendido en la web</h2></header>
           <ol class="ranking ranking--numerado" data-mas-vendido></ol>
         </article>
       </div>
 
-      <article class="panel panel--movimientos">
-        <header class="panel__cab">
+      <article class="tarjeta">
+        <header class="tarjeta__cab">
           <h2>Movimientos</h2>
           <div class="chips" role="group" aria-label="Tipo de movimiento" data-filtro-mov>
             <button aria-pressed="true" data-valor="todos">Todos</button>
-            <button aria-pressed="false" data-valor="ingreso">Ingresos</button>
-            <button aria-pressed="false" data-valor="gasto">Gastos</button>
+            <button aria-pressed="false" data-valor="ingreso">Entradas</button>
+            <button aria-pressed="false" data-valor="gasto">Salidas</button>
           </div>
         </header>
         <div class="tabla-envoltura">
@@ -172,55 +266,55 @@
       </article>
     </section>
 
-    <!-- Ajustes -->
+    <!-- ===================== Ajustes ===================== -->
     <section class="seccion seccion--angosta" data-seccion="ajustes" hidden>
-      <div class="seccion__cab"><h1>Ajustes</h1></div>
+      <div class="seccion__cab"><h1 class="titulo titulo--hueco">Ajustes</h1></div>
 
-      <form class="bloque" data-form-ajustes>
+      <form class="tarjeta bloque" data-form-ajustes>
         <h2>Venta por mayor</h2>
         <label class="campo campo--corto">
           <span>Mínimo de prendas surtidas para el precio por mayor</span>
           <input type="number" name="mayoristaMinimo" min="1" max="999" required>
         </label>
-        <button class="boton boton--rojo">Guardar</button>
+        <button class="boton boton--rojo boton--chico">Guardar</button>
       </form>
 
-      <div class="bloque">
+      <div class="tarjeta bloque">
         <h2>Categorías</h2>
-        <p class="ayuda">Así se agrupan las prendas en la web. Una categoría con productos no se puede borrar.</p>
+        <p class="ayuda">Así se agrupan las prendas en la web. Una categoría con prendas no se puede borrar.</p>
         <ul class="categorias" data-lista-categorias></ul>
         <form class="fila-agregar" data-form-categoria>
           <input name="nombre" placeholder="Nueva categoría, ej.: Accesorios" aria-label="Nueva categoría" required maxlength="60">
-          <button class="boton boton--fantasma">Agregar</button>
+          <button class="boton boton--vidrio boton--chico">Agregar</button>
         </form>
       </div>
 
-      <div class="bloque" data-bloque-ejemplo>
+      <div class="tarjeta bloque" data-bloque-ejemplo>
         <h2>Datos de ejemplo</h2>
-        <p class="ayuda">El panel arrancó con pedidos y movimientos de caja inventados para mostrar cómo funciona. Cuando la tienda empiece a usarlo de verdad, borralos acá. Los productos quedan, para editarlos.</p>
-        <button class="boton boton--fantasma boton--peligro" data-borrar-ejemplo>Borrar pedidos y caja de ejemplo</button>
+        <p class="ayuda">El panel arrancó con pedidos y movimientos de caja inventados para mostrar cómo funciona. Cuando la tienda empiece a usarlo de verdad, borralos acá. Las prendas quedan, para editarlas.</p>
+        <button class="boton boton--vidrio boton--chico boton--peligro" data-borrar-ejemplo>Borrar pedidos y caja de ejemplo</button>
       </div>
 
-      <div class="bloque">
+      <div class="tarjeta bloque">
         <h2>Contraseña del panel</h2>
         <p class="ayuda">Se cambia en Vercel, en la variable <code>ADMIN_PASSWORD</code> del proyecto. Después de cambiarla hay que volver a publicar.</p>
       </div>
     </section>
   </div>
 
-  <!-- Editor de producto -->
-  <dialog class="editor" data-editor aria-labelledby="editor-titulo">
+  <!-- Editor de prenda -->
+  <dialog class="hoja" data-editor aria-labelledby="editor-titulo">
     <form data-form-producto novalidate>
-      <header class="editor__cab">
-        <h2 id="editor-titulo" data-editor-titulo>Producto</h2>
+      <header class="hoja__cab">
+        <h2 id="editor-titulo" data-editor-titulo>Prenda</h2>
         <button type="button" class="x" data-cerrar-editor aria-label="Cerrar">×</button>
       </header>
 
-      <div class="editor__cuerpo">
+      <div class="hoja__cuerpo editor">
         <div class="editor__foto">
           <div class="foto" data-foto-vista></div>
           <div class="editor__foto-acciones">
-            <label class="boton boton--fantasma boton--chico">
+            <label class="boton boton--vidrio boton--chico">
               <input type="file" accept="image/*" data-foto-archivo hidden>
               <span data-foto-texto>Subir foto</span>
             </label>
@@ -229,20 +323,23 @@
         </div>
 
         <div class="editor__datos">
+          <div class="paso"><span class="paso__n">1</span><b>Qué es</b></div>
           <label class="campo">
             <span>Nombre</span>
             <input name="nombre" required maxlength="120" placeholder="Ej.: Remera oversize">
           </label>
           <div class="fila">
             <label class="campo">
-              <span>Código</span>
-              <input name="id" required maxlength="40" placeholder="REM-001" autocapitalize="characters">
-            </label>
-            <label class="campo">
               <span>Categoría</span>
               <select name="categoria" data-editor-categorias></select>
             </label>
+            <label class="campo">
+              <span>Código</span>
+              <input name="id" required maxlength="40" placeholder="REM-001" autocapitalize="characters">
+            </label>
           </div>
+
+          <div class="paso"><span class="paso__n">2</span><b>Precios</b></div>
           <div class="fila">
             <label class="campo">
               <span>Precio por menor</span>
@@ -250,86 +347,137 @@
             </label>
             <label class="campo">
               <span>Precio por mayor</span>
-              <div class="moneda"><em>Gs.</em><input name="precioMayorista" inputmode="numeric" data-gs></div>
+              <div class="moneda"><em>Gs.</em><input name="precioMayorista" inputmode="numeric" data-gs placeholder="Igual al por menor"></div>
             </label>
           </div>
-
-          <label class="campo">
-            <span>Costo <small>(lo que te cuesta la prenda; no se ve en la web, sirve para calcular la ganancia)</small></span>
-            <div class="moneda"><em>Gs.</em><input name="costo" inputmode="numeric" data-gs placeholder="Opcional"></div>
-          </label>
-          <div class="fila">
-            <label class="campo">
-              <span>Precio anterior <small>(si lo ponés, sale en Ofertas)</small></span>
-              <div class="moneda"><em>Gs.</em><input name="antes" inputmode="numeric" data-gs placeholder="Sin oferta"></div>
-            </label>
-            <label class="campo">
-              <span>Puesto en Lo más candente <small>(1 = el más pedido)</small></span>
-              <input name="candente" type="number" min="1" max="99" inputmode="numeric" placeholder="No aparece">
-            </label>
-          </div>
-
-          <fieldset class="grupo">
-            <legend>Talles y stock</legend>
+          <div class="caja-oferta">
             <label class="interruptor">
-              <input type="checkbox" name="controlStock" data-control-stock>
-              <span>Llevar el stock de cada talle</span>
+              <input type="checkbox" data-en-oferta>
+              <span><b>En oferta</b> <small>sale en Ofertas con el precio normal tachado</small></span>
             </label>
-            <ul class="talles" data-talles></ul>
-            <div class="fila-agregar">
-              <input placeholder="Agregar talle" data-nuevo-talle aria-label="Agregar talle" maxlength="12">
-              <button type="button" class="boton boton--fantasma boton--chico" data-agregar-talle>Agregar</button>
+            <div class="caja-oferta__campos" data-campos-oferta hidden>
+              <label class="campo">
+                <span>Precio de oferta (por menor)</span>
+                <div class="moneda moneda--oferta"><em>Gs.</em><input name="precioOferta" inputmode="numeric" data-gs></div>
+              </label>
+              <div class="descuentos">
+                <span>Rápido:</span>
+                <button type="button" data-desc="10">−10%</button>
+                <button type="button" data-desc="20">−20%</button>
+                <button type="button" data-desc="30">−30%</button>
+                <button type="button" data-desc="40">−40%</button>
+              </div>
             </div>
-            <div class="atajos">
-              <span>Atajos:</span>
-              <button type="button" data-atajo="S,M,L,XL,XXL">S a XXL</button>
-              <button type="button" data-atajo="38,40,42,44,46">38 a 46</button>
-              <button type="button" data-atajo="Único">Talle único</button>
+          </div>
+          <details class="mas-opciones">
+            <summary>Más opciones</summary>
+            <div class="fila">
+              <label class="campo">
+                <span>Costo <small>(lo que te cuesta; no se ve en la web)</small></span>
+                <div class="moneda"><em>Gs.</em><input name="costo" inputmode="numeric" data-gs placeholder="Opcional"></div>
+              </label>
+              <label class="campo">
+                <span>Puesto en "Lo más pedido" <small>(1 = el primero)</small></span>
+                <input name="candente" type="number" min="1" max="99" inputmode="numeric" placeholder="No aparece">
+              </label>
             </div>
-          </fieldset>
+          </details>
 
-          <fieldset class="grupo">
-            <legend>Colores</legend>
-            <ul class="etiquetas" data-colores></ul>
-            <div class="fila-agregar">
-              <input placeholder="Agregar color y Enter" data-nuevo-color aria-label="Agregar color" maxlength="40">
-              <button type="button" class="boton boton--fantasma boton--chico" data-agregar-color>Agregar</button>
-            </div>
-          </fieldset>
+          <div class="paso"><span class="paso__n">3</span><b>Talles y colores</b></div>
+          <label class="interruptor">
+            <input type="checkbox" name="controlStock" data-control-stock>
+            <span>Llevar la cuenta del stock de cada talle</span>
+          </label>
+          <ul class="talles" data-talles></ul>
+          <div class="fila-agregar">
+            <input placeholder="Agregar talle" data-nuevo-talle aria-label="Agregar talle" maxlength="12">
+            <button type="button" class="boton boton--vidrio boton--chico" data-agregar-talle>Agregar</button>
+          </div>
+          <div class="atajos">
+            <span>Atajos:</span>
+            <button type="button" data-atajo="S,M,L,XL,XXL">S a XXL</button>
+            <button type="button" data-atajo="38,40,42,44,46">38 a 46</button>
+            <button type="button" data-atajo="Único">Talle único</button>
+          </div>
+          <ul class="etiquetas" data-colores></ul>
+          <div class="fila-agregar">
+            <input placeholder="Agregar color (Enter)" data-nuevo-color aria-label="Agregar color" maxlength="40">
+            <button type="button" class="boton boton--vidrio boton--chico" data-agregar-color>Agregar</button>
+          </div>
 
+          <div class="paso"><span class="paso__n">4</span><b>Cómo se muestra</b></div>
           <label class="campo">
             <span>Descripción <small>(opcional)</small></span>
             <textarea name="descripcion" rows="2" maxlength="600" placeholder="Tela, calce, cuidados…"></textarea>
           </label>
-
           <div class="checks">
-            <label class="interruptor"><input type="checkbox" name="nuevo"><span>Marcar como nuevo ingreso</span></label>
             <label class="interruptor"><input type="checkbox" name="visible"><span>Visible en la web</span></label>
+            <label class="interruptor"><input type="checkbox" name="nuevo"><span>Marcar como nuevo ingreso</span></label>
           </div>
         </div>
       </div>
 
       <p class="error" data-editor-error role="alert"></p>
-      <footer class="editor__pie">
+      <footer class="hoja__pie">
         <button type="button" class="boton boton--texto boton--peligro" data-eliminar>Eliminar</button>
         <span class="espacio"></span>
-        <button type="button" class="boton boton--fantasma" data-cerrar-editor>Cancelar</button>
+        <button type="button" class="boton boton--vidrio" data-cerrar-editor>Cancelar</button>
         <button class="boton boton--rojo" data-guardar>Guardar</button>
       </footer>
     </form>
   </dialog>
 
-  <!-- Registrar movimiento -->
-  <dialog class="editor editor--chico" data-dialogo-mov aria-labelledby="mov-titulo">
+  <!-- Elegir prenda para la oferta -->
+  <dialog class="hoja" data-dialogo-oferta aria-labelledby="oferta-titulo">
+    <form data-form-oferta novalidate>
+      <header class="hoja__cab">
+        <h2 id="oferta-titulo" data-oferta-titulo>Sumar a ofertas</h2>
+        <button type="button" class="x" data-cerrar-oferta aria-label="Cerrar">×</button>
+      </header>
+      <div class="hoja__cuerpo hoja__cuerpo--simple">
+        <div data-oferta-paso1>
+          <label class="buscar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+            <input type="search" placeholder="Buscar prenda" data-buscar-oferta aria-label="Buscar prenda">
+          </label>
+          <ul class="selector" data-selector-prendas></ul>
+        </div>
+        <div class="oferta-precio" data-oferta-paso2 hidden>
+          <div class="oferta-precio__prenda" data-oferta-prenda></div>
+          <label class="campo">
+            <span>Precio de oferta (por menor)</span>
+            <div class="moneda moneda--grande moneda--oferta"><em>Gs.</em><input name="precioOferta" inputmode="numeric" data-gs required></div>
+          </label>
+          <div class="descuentos">
+            <span>Rápido:</span>
+            <button type="button" data-desc="10">−10%</button>
+            <button type="button" data-desc="20">−20%</button>
+            <button type="button" data-desc="30">−30%</button>
+            <button type="button" data-desc="40">−40%</button>
+          </div>
+          <p class="ayuda" data-oferta-ahorro></p>
+        </div>
+      </div>
+      <p class="error" data-oferta-error role="alert"></p>
+      <footer class="hoja__pie" data-oferta-pie hidden>
+        <button type="button" class="boton boton--texto" data-oferta-volver>← Elegir otra</button>
+        <span class="espacio"></span>
+        <button class="boton boton--rojo" data-oferta-guardar>Poner en oferta</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Anotar en la caja -->
+  <dialog class="hoja hoja--chica" data-dialogo-mov aria-labelledby="mov-titulo">
     <form data-form-mov novalidate>
-      <header class="editor__cab">
-        <h2 id="mov-titulo">Registrar movimiento</h2>
+      <header class="hoja__cab">
+        <h2 id="mov-titulo">Anotar en la caja</h2>
         <button type="button" class="x" data-cerrar-mov aria-label="Cerrar">×</button>
       </header>
-      <div class="editor__cuerpo editor__cuerpo--simple">
+      <div class="hoja__cuerpo hoja__cuerpo--simple">
         <div class="segmento" role="radiogroup" aria-label="Tipo">
-          <label><input type="radio" name="tipo" value="gasto" checked><span>Gasto</span></label>
-          <label><input type="radio" name="tipo" value="ingreso"><span>Ingreso</span></label>
+          <label><input type="radio" name="tipo" value="gasto" checked><span>Salió plata</span></label>
+          <label><input type="radio" name="tipo" value="ingreso"><span>Entró plata</span></label>
         </div>
         <label class="campo">
           <span>Monto</span>
@@ -340,18 +488,18 @@
           <input name="concepto" required maxlength="120" placeholder="Ej.: Alquiler local Luque">
         </label>
         <div class="fila">
-          <label class="campo"><span>Categoría</span><select name="categoria" data-mov-categorias></select></label>
+          <label class="campo"><span>Categoría</span><select name="categoria"></select></label>
           <label class="campo"><span>Fecha</span><input type="date" name="fecha" required></label>
         </div>
         <div class="fila">
-          <label class="campo"><span>Medio de pago</span><select name="medio" data-mov-medios></select></label>
-          <label class="campo"><span>Sucursal <small>(opcional)</small></span><select name="sucursal" data-mov-sucursales></select></label>
+          <label class="campo"><span>Medio de pago</span><select name="medio"></select></label>
+          <label class="campo"><span>Sucursal <small>(opcional)</small></span><select name="sucursal"></select></label>
         </div>
       </div>
       <p class="error" data-mov-error role="alert"></p>
-      <footer class="editor__pie">
+      <footer class="hoja__pie">
         <span class="espacio"></span>
-        <button type="button" class="boton boton--fantasma" data-cerrar-mov>Cancelar</button>
+        <button type="button" class="boton boton--vidrio" data-cerrar-mov>Cancelar</button>
         <button class="boton boton--rojo">Guardar</button>
       </footer>
     </form>

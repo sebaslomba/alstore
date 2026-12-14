@@ -33,7 +33,7 @@ export async function POST(request) {
     const talle = texto(i.talle, 12);
     const color = texto(i.color, 40);
     if (!p.talles.includes(talle) || !p.colores.includes(color)) return error("Revisá el talle y color de " + p.nombre + ".");
-    lineas.push({ id: p.id, nombre: p.nombre, talle, color, cant, precioMenor: p.precio, precioMayor: p.precioMayorista, costo: p.costo || 0 });
+    lineas.push({ id: p.id, nombre: p.nombre, talle, color, cant, precioMenor: ajustes && ajustes.ofertasActivas === false && p.antes ? p.antes : p.precio, precioMayor: p.precioMayorista, costo: p.costo || 0 });
   }
   const unidades = lineas.reduce((s, l) => s + l.cant, 0);
   const modo = cuerpo.modo === "mayorista" ? "mayorista" : "minorista";

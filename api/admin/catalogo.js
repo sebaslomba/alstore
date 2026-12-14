@@ -77,7 +77,7 @@ export function validar(c) {
     productos.push(limpio);
   }
   const minimo = entero(c.ajustes && c.ajustes.mayoristaMinimo) || 6;
-  return { catalogo: { productos, categorias, ajustes: { mayoristaMinimo: Math.min(minimo, 999) } } };
+  return { catalogo: { productos, categorias, ajustes: { mayoristaMinimo: Math.min(minimo, 999), ofertasActivas: !(c.ajustes && c.ajustes.ofertasActivas === false) } } };
 }
 
 export async function PUT(request) {

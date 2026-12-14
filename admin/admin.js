@@ -1,4 +1,4 @@
-/* Panel de AL Store: productos, stock por talle, fotos y pedidos. */
+/* Panel de AL Store: inicio, pedidos, prendas, ofertas, caja y ajustes. */
 (function () {
   "use strict";
 
@@ -12,11 +12,19 @@
     ["cancelado", "Cancelado"],
   ];
   var NOMBRE_ESTADO = Object.fromEntries(ESTADOS);
+  // El paso siguiente de cada estado, con el texto del botón principal.
+  var SIGUIENTE = {
+    nuevo: ["confirmado", "Confirmar pedido"],
+    confirmado: ["pagado", "Marcar como pagado"],
+    pagado: ["enviado", "Marcar como enviado"],
+    enviado: ["entregado", "Marcar como entregado"],
+  };
 
   var catalogo = null; // { productos, categorias, ajustes }
   var etag = null;
   var pedidos = [];
   var filtroStock = "todos";
+  var filtroCategoria = "todas";
   var filtroEstado = "activos";
   var abierto = {}; // pedidos desplegados
 
@@ -34,6 +42,12 @@
   function normal(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
   function copia(o) { return JSON.parse(JSON.stringify(o)); }
   function url(ruta) { return ruta && ruta.indexOf("img/") === 0 ? "/" + ruta : ruta; }
+  function descuento(p) { return p.antes ? Math.round((1 - p.precio / p.antes) * 100) : 0; }
+  function porId(id) { return catalogo && catalogo.productos.find(function (x) { return x.id === id; }); }
+  function icono() {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 5.5 5.5 10 7 9.5V20h10V9.5l1.5.5L20 5.5 16 3a4 4 0 0 1-8 0Z"/></svg>';
+  }
+  function foto(p) { return p && p.imagen ? '<img src="' + esc(url(p.imagen)) + '" alt="" loading="lazy">' : icono(); }
 
   function cuando(iso) {
     var d = new Date(iso);
@@ -44,7 +58,7 @@
     var hora = d.toLocaleTimeString("es-PY", { hour: "2-digit", minute: "2-digit" });
     if (d >= hoy) return "hoy " + hora;
     if (d >= hoy - 864e5) return "ayer " + hora;
-    return d.toLocaleDateString("es-PY", { day: "numeric", month: "short" }) + " " + hora;
+    return d.toLocaleDateString("es-PY", { day: "numeric", month: "short" });
   }
 
   var tAviso;
@@ -69,7 +83,7 @@
     }
     return fetch(ruta, init).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (datos) {
-        if (r.status === 401 && ruta !== "/api/login") { mostrar("login"); }
+        if (r.status === 401 && ruta !== "/api/login") mostrar("login");
         if (!r.ok) {
           var e = new Error(datos.error || "No se pudo conectar. Revisá internet y probá de nuevo.");
           e.estado = r.status;
@@ -78,6 +92,18 @@
         return datos;
       });
     });
+  }
+
+  // Botones que confirman con un segundo toque, sin ventanas emergentes.
+  function confirmarConToque(b, texto) {
+    if (b.dataset.confirmar === "1") return true;
+    b.dataset.confirmar = "1";
+    b.dataset.textoOriginal = b.textContent;
+    b.textContent = texto;
+    setTimeout(function () {
+      if (b.dataset.confirmar === "1") { b.dataset.confirmar = ""; b.textContent = b.dataset.textoOriginal; }
+    }, 4000);
+    return false;
   }
 
   /* ---------- Entrada ---------- */
@@ -103,22 +129,43 @@
 
   function iniciar() {
     mostrar("app");
-    ir(location.hash.slice(1) || "productos");
-    cargarCatalogo();
-    cargarPedidos();
-    cargarMovimientos();
+    ir(location.hash.slice(1) || "inicio", true);
+    // Primero el catálogo (la primera vez carga la maqueta), después pedidos y caja.
+    cargarCatalogo().then(function () { cargarPedidos(); cargarMovimientos(); });
   }
 
-  /* ---------- Pestañas ---------- */
-  function ir(seccion) {
-    if (!$('[data-seccion="' + seccion + '"]')) seccion = "productos";
-    $$("[data-ir]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.ir === seccion); });
+  /* ---------- Navegación ---------- */
+  function ir(seccion, sinCargar) {
+    if (!$('[data-seccion="' + seccion + '"]')) seccion = "inicio";
+    $$(".menu [data-ir]").forEach(function (b) {
+      if (b.dataset.ir === seccion) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
     $$("[data-seccion]").forEach(function (s) { s.hidden = s.dataset.seccion !== seccion; });
     history.replaceState(null, "", "#" + seccion);
-    if (seccion === "pedidos") cargarPedidos();
+    window.scrollTo(0, 0);
+    if (sinCargar) return;
+    if (seccion === "pedidos" || seccion === "inicio") cargarPedidos();
     if (seccion === "finanzas") { cargarPedidos(); cargarMovimientos(); }
   }
-  $$("[data-ir]").forEach(function (b) { b.addEventListener("click", function () { ir(b.dataset.ir); }); });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ir]");
+    if (b) { ir(b.dataset.ir); return; }
+    var f = e.target.closest("[data-ir-filtro]");
+    if (f) {
+      filtroStock = f.dataset.irFiltro;
+      $("[data-filtro-stock]").value = filtroStock;
+      ir("productos");
+      pintarProductos();
+      return;
+    }
+    var a = e.target.closest("[data-accion]");
+    if (!a) return;
+    var accion = a.dataset.accion;
+    if (accion === "nueva-prenda") abrirEditor(null);
+    else if (accion === "prenda-en-oferta") abrirEditor(null, { oferta: true });
+    else if (accion === "nueva-oferta") abrirSelectorOferta();
+    else if (accion === "nuevo-gasto") $("[data-nuevo-movimiento]").click();
+  });
 
   /* ---------- Catálogo ---------- */
   function cargarCatalogo() {
@@ -126,7 +173,7 @@
       catalogo = r.catalogo;
       etag = r.etag;
       pintarTodo();
-    }).catch(function (err) { avisar(err.message, true); });
+    }).catch(function (err) { if (err.estado !== 401) avisar(err.message, true); });
   }
 
   // Guarda el catálogo entero. Si otro guardó antes, recarga y avisa.
@@ -153,9 +200,10 @@
       $("[data-resumen-productos]").textContent = "";
       return;
     }
-    pintarFiltroCategorias();
     pintarProductos();
+    pintarOfertas();
     pintarAjustes();
+    pintarInicio();
   }
 
   function totalStock(p) {
@@ -167,68 +215,114 @@
     return !!p.stock && !estaAgotado(p) && p.talles.some(function (t) { return (p.stock[t] || 0) <= POCO_STOCK; });
   }
 
-  function pintarFiltroCategorias() {
-    var sel = $("[data-filtro-categoria]");
-    var actual = sel.value || "todas";
-    sel.innerHTML = '<option value="todas">Todas las categorías</option>' + Object.keys(catalogo.categorias).map(function (k) {
-      return '<option value="' + esc(k) + '">' + esc(catalogo.categorias[k]) + "</option>";
-    }).join("");
-    sel.value = catalogo.categorias[actual] ? actual : "todas";
+  /* ---------- Inicio ---------- */
+  function pintarInicio() {
+    var hoy = new Date();
+    $("[data-fecha-hoy]").textContent = hoy.toLocaleDateString("es-PY", { weekday: "long", day: "numeric", month: "long" });
+    var nuevos = pedidos.filter(function (p) { return p.estado === "nuevo"; });
+    var porCobrar = pedidos.filter(function (p) { return p.estado === "confirmado"; });
+    var inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    var mes = fechaLocal(inicioMes);
+    var web = pedidos.filter(function (p) { return new Date(p.fecha) >= inicioMes && VENTA.indexOf(p.estado) !== -1; });
+    var local = (typeof movimientos !== "undefined" ? movimientos : []).filter(function (m) { return m.tipo === "ingreso" && m.fecha >= mes; });
+    var vendido = web.reduce(function (s, p) { return s + p.total; }, 0) + local.reduce(function (s, m) { return s + m.monto; }, 0);
+    var poco = catalogo ? catalogo.productos.filter(function (p) { return tienePoco(p) || estaAgotado(p); }) : [];
+
+    $("[data-tiles]").innerHTML =
+      '<button class="tile' + (nuevos.length ? " tile--alerta" : "") + '" data-ir="pedidos"><i>→</i><span>Pedidos nuevos</span><b>' + nuevos.length + "</b><small>" +
+        (nuevos.length ? "Esperan que los confirmes" : "Todo respondido") + "</small></button>" +
+      '<button class="tile' + (porCobrar.length ? " tile--aviso" : "") + '" data-ir="pedidos"><i>→</i><span>Por cobrar</span><b>' + abreviar(porCobrar.reduce(function (s, p) { return s + p.total; }, 0)) + "</b><small>" +
+        porCobrar.length + (porCobrar.length === 1 ? " pedido confirmado" : " pedidos confirmados") + "</small></button>" +
+      '<button class="tile" data-ir="finanzas"><i>→</i><span>Vendido este mes</span><b>' + abreviar(vendido) + "</b><small>Web y locales juntos</small></button>" +
+      '<button class="tile' + (poco.length ? " tile--aviso" : "") + '" data-ir-filtro="poco"><i>→</i><span>Prendas por acabarse</span><b>' + poco.length + "</b><small>" +
+        (poco.length ? "Revisá si hay que reponer" : "Stock al día") + "</small></button>";
+
+    $("[data-ultimos-pedidos]").innerHTML = pedidos.slice(0, 5).map(function (p) {
+      var primera = porId(p.items[0] && p.items[0].id);
+      return '<li><button data-ver-pedido="' + esc(p.codigo) + '"><div class="miniatura">' + foto(primera) + "</div>" +
+        "<div><strong>" + esc(p.cliente.nombre) + "</strong><small>" + esc(p.codigo) + " · " + cuando(p.fecha) + "</small></div>" +
+        '<em><span class="estado estado--' + p.estado + '">' + NOMBRE_ESTADO[p.estado] + "</span><br>" + gs(p.total) + "</em></button></li>";
+    }).join("") || '<li class="vacio">Todavía no entraron pedidos desde la web.</li>';
+
+    $("[data-se-acaban]").innerHTML = poco.slice(0, 5).map(function (p) {
+      var bajos = p.talles.filter(function (t) { return (p.stock[t] || 0) <= POCO_STOCK; })
+        .map(function (t) { return t + ": " + (p.stock[t] || 0); }).join(" · ");
+      return '<li><button data-editar="' + esc(p.id) + '"><div class="miniatura">' + foto(p) + "</div>" +
+        "<div><strong>" + esc(p.nombre) + "</strong><small>" + esc(bajos) + "</small></div>" +
+        "<em>" + (estaAgotado(p) ? '<span class="estado estado--nuevo">Agotada</span>' : "Reponer") + "</em></button></li>";
+    }).join("") || '<li class="vacio">No hay prendas por acabarse.</li>';
+  }
+  $("[data-ultimos-pedidos]").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ver-pedido]");
+    if (b) verPedido(b.dataset.verPedido);
+  });
+  $("[data-se-acaban]").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-editar]");
+    if (b) abrirEditor(b.dataset.editar);
+  });
+  function verPedido(codigo) {
+    abierto[codigo] = true;
+    filtroEstado = "todos";
+    $("[data-buscar-pedido]").value = codigo;
+    ir("pedidos");
+    pintarPedidos();
   }
 
+  /* ---------- Prendas ---------- */
   function pintarProductos() {
     var ps = catalogo.productos;
     var agotados = ps.filter(estaAgotado).length;
     var poco = ps.filter(tienePoco).length;
     var unidades = ps.reduce(function (s, p) { return s + (totalStock(p) || 0); }, 0);
-    $("[data-resumen-productos]").innerHTML = "<b>" + ps.length + "</b> productos · <b>" + miles(unidades) + "</b> unidades en stock" +
-      (poco ? " · <b>" + poco + "</b> con poco stock" : "") + (agotados ? " · <b>" + agotados + "</b> agotados" : "");
+    $("[data-resumen-productos]").innerHTML = "Tenés <b>" + ps.length + " prendas</b> y <b>" + miles(unidades) + " unidades</b> en stock" +
+      (poco ? ", <b>" + poco + "</b> con poco stock" : "") + (agotados ? " y <b>" + agotados + "</b> agotadas" : "") +
+      ". Tocá una prenda para cambiarle la foto, el precio o el stock.";
+
+    var cats = [["todas", "Todas"]].concat(Object.keys(catalogo.categorias).map(function (k) { return [k, catalogo.categorias[k]]; }));
+    if (!catalogo.categorias[filtroCategoria]) filtroCategoria = "todas";
+    $("[data-filtro-categoria]").innerHTML = cats.map(function (c) {
+      var n = c[0] === "todas" ? ps.length : ps.filter(function (p) { return p.categoria === c[0]; }).length;
+      return '<button aria-pressed="' + (filtroCategoria === c[0]) + '" data-valor="' + esc(c[0]) + '">' + esc(c[1]) + "<small>" + n + "</small></button>";
+    }).join("");
 
     var q = normal($("[data-buscar-producto]").value);
-    var cat = $("[data-filtro-categoria]").value;
     var lista = ps.filter(function (p) {
-      if (cat !== "todas" && p.categoria !== cat) return false;
+      if (filtroCategoria !== "todas" && p.categoria !== filtroCategoria) return false;
       if (filtroStock === "poco" && !tienePoco(p)) return false;
       if (filtroStock === "agotados" && !estaAgotado(p)) return false;
       if (filtroStock === "ocultos" && p.visible !== false) return false;
-      if (filtroStock === "ofertas" && !p.antes) return false;
       return !q || normal(p.nombre + " " + p.id + " " + p.colores.join(" ")).indexOf(q) !== -1;
     });
 
-    $("[data-lista-productos]").innerHTML = lista.map(function (p) {
-      var stock = p.stock
-        ? p.talles.map(function (t) {
-            var n = p.stock[t] || 0;
-            return '<span class="' + (n === 0 ? "cero" : n <= POCO_STOCK ? "poco" : "") + '">' + esc(t) + " <b>" + n + "</b></span>";
-          }).join("")
-        : '<span class="libre">' + esc(p.talles.join(" · ")) + " · sin control de stock</span>";
-      var marcas = (p.visible === false ? '<span class="marca marca--oculto">Oculto</span>' : "") +
-        (estaAgotado(p) ? '<span class="marca marca--agotado">Agotado</span>' : p.nuevo ? '<span class="marca marca--nuevo">Nuevo</span>' : "") +
-        (p.antes ? '<span class="marca marca--oferta">Oferta</span>' : "") +
-        (p.candente ? '<span class="marca marca--candente">Candente #' + p.candente + "</span>" : "");
-      return '<li class="producto' + (p.visible === false ? " producto--oculto" : "") + '" data-editar="' + esc(p.id) + '" tabindex="0" role="button" aria-label="Editar ' + esc(p.nombre) + '">' +
-        '<div class="miniatura">' + (p.imagen ? '<img src="' + esc(url(p.imagen)) + '" alt="" loading="lazy">' : iconoPrenda()) + "</div>" +
-        '<div class="producto__principal"><div class="producto__nombre">' + esc(p.nombre) + "</div>" +
-        '<div class="producto__meta"><span>' + esc(p.id) + "</span><span>" + esc(catalogo.categorias[p.categoria] || p.categoria) + "</span>" + marcas + "</div></div>" +
-        '<div class="producto__precio">' + gs(p.precio) + "<small>" + gs(p.precioMayorista) + " por mayor</small></div>" +
-        '<div class="stock">' + stock + "</div>" +
-        '<svg class="producto__flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></li>';
-    }).join("");
+    $("[data-lista-productos]").innerHTML = lista.map(tarjetaPrenda).join("");
     $("[data-nada-productos]").hidden = lista.length > 0;
   }
 
-  function iconoPrenda() {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 5.5 5.5 10 7 9.5V20h10V9.5l1.5.5L20 5.5 16 3a4 4 0 0 1-8 0Z"/></svg>';
+  function tarjetaPrenda(p) {
+    var stock = p.stock
+      ? p.talles.map(function (t) {
+          var n = p.stock[t] || 0;
+          return '<span class="' + (n === 0 ? "cero" : n <= POCO_STOCK ? "poco" : "") + '">' + esc(t) + " <b>" + n + "</b></span>";
+        }).join("")
+      : '<span class="libre">' + esc(p.talles.join(" · ")) + "</span>";
+    var marcas = (p.visible === false ? '<span class="marca marca--oculta">Oculta</span>' : "") +
+      (estaAgotado(p) ? '<span class="marca marca--agotado">Agotada</span>' : p.nuevo ? '<span class="marca marca--nuevo">Nuevo</span>' : "");
+    var precio = p.antes
+      ? "<s>" + gs(p.antes) + "</s><b>" + gs(p.precio) + "</b>"
+      : "<b>" + gs(p.precio) + "</b>";
+    return '<li class="prenda' + (p.visible === false ? " prenda--oculta" : "") + '" data-editar="' + esc(p.id) + '" tabindex="0" role="button" aria-label="Editar ' + esc(p.nombre) + '">' +
+      '<div class="prenda__foto">' + foto(p) + '<div class="prenda__marcas">' + marcas + "</div>" +
+      (p.antes ? '<span class="sello">−' + descuento(p) + "%</span>" : "") + "</div>" +
+      '<div class="prenda__datos"><div class="prenda__nombre">' + esc(p.nombre) + "</div>" +
+      '<div class="prenda__precio">' + precio + "<small>" + gs(p.precioMayorista) + " por mayor</small></div>" +
+      '<div class="stock">' + stock + "</div></div></li>";
   }
 
   $("[data-buscar-producto]").addEventListener("input", pintarProductos);
-  $("[data-filtro-categoria]").addEventListener("change", pintarProductos);
-  $("[data-filtro-stock]").addEventListener("click", function (e) {
+  $("[data-filtro-stock]").addEventListener("change", function (e) { filtroStock = e.target.value; pintarProductos(); });
+  $("[data-filtro-categoria]").addEventListener("click", function (e) {
     var b = e.target.closest("[data-valor]");
-    if (!b) return;
-    filtroStock = b.dataset.valor;
-    $$("[data-valor]", e.currentTarget).forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
-    pintarProductos();
+    if (b) { filtroCategoria = b.dataset.valor; pintarProductos(); }
   });
   $("[data-lista-productos]").addEventListener("click", function (e) {
     var li = e.target.closest("[data-editar]");
@@ -239,7 +333,7 @@
     if (li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); abrirEditor(li.dataset.editar); }
   });
 
-  // Primera carga: trae los productos que hoy están en js/productos.js (con stock de ejemplo).
+  // Primera carga manual (por si el servidor arrancó sin maqueta): trae las prendas de js/productos.js.
   $("[data-importar]").addEventListener("click", function () {
     var b = this;
     b.disabled = true;
@@ -255,8 +349,8 @@
           antes: p.antes || 0, candente: p.candente || 0, costo: Math.round((p.precioMayorista * 0.62) / 1000) * 1000,
         };
       });
-      guardarCatalogo({ productos: productos, categorias: window.CATEGORIAS || {}, ajustes: { mayoristaMinimo: 6 } },
-        "Listo: " + productos.length + " productos cargados. El stock es de ejemplo, ajustalo en cada uno.")
+      guardarCatalogo({ productos: productos, categorias: window.CATEGORIAS || {}, ajustes: { mayoristaMinimo: 6, ofertasActivas: true } },
+        "Listo: " + productos.length + " prendas cargadas.")
         .catch(function (err) { avisar(err.message, true); })
         .then(function () { b.disabled = false; });
     };
@@ -264,12 +358,11 @@
     document.head.appendChild(s);
   });
 
-  /* ---------- Editor de producto ---------- */
+  /* ---------- Editor de prenda ---------- */
   var editor = $("[data-editor]");
   var formP = $("[data-form-producto]");
-  var borrador = null; // copia del producto que se está editando
+  var borrador = null;
   var idOriginal = null;
-  var confirmandoBorrado = false;
 
   function codigoSugerido(cat) {
     var pref = normal(cat).replace(/[^a-z]/g, "").slice(0, 3).toUpperCase() || "PRD";
@@ -281,55 +374,76 @@
     return pref + "-" + String(max + 1).padStart(3, "0");
   }
 
-  function abrirEditor(id) {
-    var p = id && catalogo.productos.find(function (x) { return x.id === id; });
+  function abrirEditor(id, opciones) {
+    if (!catalogo) return;
+    opciones = opciones || {};
+    var p = id && porId(id);
     var primera = Object.keys(catalogo.categorias)[0];
     idOriginal = p ? p.id : null;
     borrador = p ? copia(p) : {
       id: codigoSugerido(primera), nombre: "", categoria: primera, precio: 0, precioMayorista: 0,
       talles: [], colores: [], stock: {}, imagen: "", descripcion: "", nuevo: true, visible: true,
     };
-    confirmandoBorrado = false;
-    $("[data-editor-titulo]").textContent = p ? "Editar producto" : "Nuevo producto";
-    $("[data-eliminar]").hidden = !p;
-    $("[data-eliminar]").textContent = "Eliminar";
+    var $eliminar = $("[data-eliminar]");
+    $eliminar.hidden = !p;
+    $eliminar.dataset.confirmar = "";
+    $eliminar.textContent = "Eliminar";
+    $("[data-editor-titulo]").textContent = p ? "Editar prenda" : opciones.oferta ? "Prenda nueva en oferta" : "Prenda nueva";
     $("[data-editor-categorias]").innerHTML = Object.keys(catalogo.categorias).map(function (k) {
       return '<option value="' + esc(k) + '">' + esc(catalogo.categorias[k]) + "</option>";
     }).join("");
+    var enOferta = !!borrador.antes || !!opciones.oferta;
     formP.nombre.value = borrador.nombre;
     formP.id.value = borrador.id;
     formP.categoria.value = borrador.categoria;
-    formP.precio.value = borrador.precio ? miles(borrador.precio) : "";
+    // En el formulario, "precio por menor" es siempre el precio normal; el de oferta va aparte.
+    formP.precio.value = borrador.antes ? miles(borrador.antes) : borrador.precio ? miles(borrador.precio) : "";
+    formP.precioOferta.value = borrador.antes ? miles(borrador.precio) : "";
     formP.precioMayorista.value = borrador.precioMayorista ? miles(borrador.precioMayorista) : "";
-    formP.antes.value = borrador.antes ? miles(borrador.antes) : "";
     formP.costo.value = borrador.costo ? miles(borrador.costo) : "";
     formP.candente.value = borrador.candente || "";
     formP.descripcion.value = borrador.descripcion || "";
     formP.nuevo.checked = !!borrador.nuevo;
     formP.visible.checked = borrador.visible !== false;
     formP.controlStock.checked = !!borrador.stock;
+    $("[data-en-oferta]").checked = enOferta;
+    $("[data-campos-oferta]").hidden = !enOferta;
+    $(".mas-opciones").open = !!(borrador.costo || borrador.candente) && false;
     $("[data-editor-error]").textContent = "";
     pintarFoto();
     pintarTalles();
     pintarColores();
     editor.showModal();
+    $(".hoja__cuerpo", editor).scrollTop = 0;
     if (!p) setTimeout(function () { formP.nombre.focus(); }, 60);
   }
   $("[data-nuevo-producto]").addEventListener("click", function () { abrirEditor(null); });
   $$("[data-cerrar-editor]").forEach(function (b) { b.addEventListener("click", function () { editor.close(); }); });
   editor.addEventListener("click", function (e) { if (e.target === editor) editor.close(); });
 
-  // Al elegir categoría en un producto nuevo, el código sugerido se adapta.
   formP.categoria.addEventListener("change", function () {
     if (!idOriginal && /^[A-Z]{1,3}-\d{3}$/.test(formP.id.value)) formP.id.value = codigoSugerido(formP.categoria.value);
   });
+  $("[data-en-oferta]").addEventListener("change", function () {
+    $("[data-campos-oferta]").hidden = !this.checked;
+    if (this.checked) setTimeout(function () { formP.precioOferta.focus(); }, 30);
+  });
 
-  // Precios: se escriben con puntos de miles mientras se tipea.
-  $$("[data-gs]", formP).forEach(function (input) {
-    input.addEventListener("input", function () {
-      var n = numero(input.value);
-      input.value = n ? miles(n) : "";
-    });
+  // Precios con puntos de miles mientras se tipea (en todos los formularios).
+  document.addEventListener("input", function (e) {
+    if (!e.target.matches("[data-gs]")) return;
+    var n = numero(e.target.value);
+    e.target.value = n ? miles(n) : "";
+  });
+  // Botones de descuento rápido: calculan el precio de oferta sobre el precio normal.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-desc]");
+    if (!b) return;
+    var form = b.closest("form");
+    var base = form === formP ? numero(formP.precio.value) : (ofertaElegida ? (ofertaElegida.antes || ofertaElegida.precio) : 0);
+    if (!base) return;
+    form.precioOferta.value = miles(Math.round((base * (100 - Number(b.dataset.desc))) / 100 / 1000) * 1000);
+    form.precioOferta.dispatchEvent(new Event("input", { bubbles: true }));
   });
 
   function pintarFoto() {
@@ -358,7 +472,6 @@
       img.src = URL.createObjectURL(archivo);
     });
   }
-
   $("[data-foto-archivo]").addEventListener("change", function (e) {
     var archivo = e.target.files[0];
     e.target.value = "";
@@ -395,8 +508,7 @@
       var t = borrador.talles[Number(mas.dataset.i)];
       borrador.stock[t] = Math.max(0, (borrador.stock[t] || 0) + Number(mas.dataset.mas));
       pintarTalles();
-      var input = $('[data-cant="' + mas.dataset.i + '"]');
-      if (input) $('[data-mas="' + mas.dataset.mas + '"][data-i="' + mas.dataset.i + '"]').focus();
+      $('[data-mas="' + mas.dataset.mas + '"][data-i="' + mas.dataset.i + '"]').focus();
     } else if (quitar) {
       var talle = borrador.talles.splice(Number(quitar.dataset.quitarTalle), 1)[0];
       if (borrador.stock) delete borrador.stock[talle];
@@ -460,18 +572,20 @@
   // Guardar
   formP.addEventListener("submit", function (e) {
     e.preventDefault();
-    // Lo que quedó escrito en los campos de agregar también cuenta.
     if ($("[data-nuevo-talle]").value.trim()) agregarTalles($("[data-nuevo-talle]").value.split(","));
     $("[data-nuevo-talle]").value = "";
     if ($("[data-nuevo-color]").value.trim()) agregarColor();
 
     var p = borrador;
+    var normalMenor = numero(formP.precio.value);
+    var oferta = $("[data-en-oferta]").checked ? numero(formP.precioOferta.value) : 0;
     p.nombre = formP.nombre.value.trim();
     p.id = formP.id.value.trim().toUpperCase();
     p.categoria = formP.categoria.value;
-    p.precio = numero(formP.precio.value);
-    p.precioMayorista = numero(formP.precioMayorista.value) || p.precio;
-    p.antes = numero(formP.antes.value);
+    p.precio = oferta || normalMenor;
+    p.antes = oferta ? normalMenor : 0;
+    // El precio por mayor nunca queda más caro que lo que paga un cliente por menor.
+    p.precioMayorista = Math.min(numero(formP.precioMayorista.value) || p.precio, p.precio);
     p.costo = numero(formP.costo.value);
     p.candente = numero(formP.candente.value);
     p.descripcion = formP.descripcion.value.trim();
@@ -485,12 +599,12 @@
       p.stock = null;
     }
 
-    var falta = !p.nombre ? "Poné el nombre." : !p.id ? "Poné un código." : !p.precio ? "Poné el precio por menor." :
-      !p.talles.length ? "Agregá al menos un talle." : !p.colores.length ? "Agregá al menos un color." :
-      p.precioMayorista > p.precio ? "El precio por mayor no puede ser más caro que el por menor." :
-      p.antes && p.antes <= p.precio ? "El precio anterior tiene que ser mayor al actual (si no hay oferta, dejalo vacío)." : "";
+    var falta = !p.nombre ? "Poné el nombre." : !p.id ? "Poné un código." : !normalMenor ? "Poné el precio por menor." :
+      $("[data-en-oferta]").checked && !oferta ? "Poné el precio de oferta, o apagá \"En oferta\"." :
+      oferta && oferta >= normalMenor ? "El precio de oferta tiene que ser más barato que el normal." :
+      !p.talles.length ? "Agregá al menos un talle." : !p.colores.length ? "Agregá al menos un color." : "";
     var repetido = catalogo.productos.some(function (x) { return x.id.toUpperCase() === p.id && x.id !== idOriginal; });
-    if (!falta && repetido) falta = "Ya hay otro producto con el código " + p.id + ".";
+    if (!falta && repetido) falta = "Ya hay otra prenda con el código " + p.id + ".";
     if (falta) { $("[data-editor-error]").textContent = falta; return; }
 
     var nuevo = copia(catalogo);
@@ -498,7 +612,7 @@
     if (i === -1) nuevo.productos.unshift(p); else nuevo.productos[i] = p;
     var boton = $("[data-guardar]");
     boton.disabled = true;
-    guardarCatalogo(nuevo, idOriginal ? "Cambios guardados" : "Producto creado")
+    guardarCatalogo(nuevo, idOriginal ? "Cambios guardados" : oferta ? "Prenda creada y puesta en oferta" : "Prenda creada")
       .then(function () { editor.close(); })
       .catch(function (err) { $("[data-editor-error]").textContent = err.message; })
       .then(function () { boton.disabled = false; });
@@ -506,17 +620,135 @@
 
   $("[data-eliminar]").addEventListener("click", function () {
     var b = this;
-    if (!confirmandoBorrado) {
-      confirmandoBorrado = true;
-      b.textContent = "¿Seguro? Tocá de nuevo para eliminar";
-      return;
-    }
+    if (!confirmarConToque(b, "¿Seguro? Tocá de nuevo")) return;
     var nuevo = copia(catalogo);
     nuevo.productos = nuevo.productos.filter(function (x) { return x.id !== idOriginal; });
     b.disabled = true;
-    guardarCatalogo(nuevo, "Producto eliminado")
+    guardarCatalogo(nuevo, "Prenda eliminada")
       .then(function () { editor.close(); })
       .catch(function (err) { $("[data-editor-error]").textContent = err.message; })
+      .then(function () { b.disabled = false; });
+  });
+
+  /* ---------- Ofertas ---------- */
+  function ofertasActivas() { return !catalogo || !catalogo.ajustes || catalogo.ajustes.ofertasActivas !== false; }
+
+  function pintarOfertas() {
+    var activas = ofertasActivas();
+    var lista = catalogo.productos.filter(function (p) { return p.antes; })
+      .sort(function (a, b) { return descuento(b) - descuento(a); });
+    $("[data-ofertas-activas]").checked = activas;
+    $("[data-ofertas-estado]").classList.toggle("interruptor-grande--apagado", !activas);
+    $("[data-ofertas-titulo]").textContent = activas ? "Ofertas encendidas" : "Ofertas apagadas";
+    $("[data-ofertas-texto]").textContent = activas
+      ? (lista.length ? "La web muestra " + lista.length + (lista.length === 1 ? " prenda" : " prendas") + " en oferta." : "Encendida, pero no hay prendas en oferta todavía.")
+      : "La sección no aparece en la web y las prendas se venden a su precio normal. Tu lista queda guardada para cuando la vuelvas a prender.";
+    var grilla = $("[data-lista-ofertas]");
+    grilla.classList.toggle("grilla--apagada", !activas);
+    grilla.innerHTML = lista.map(function (p) {
+      return '<li class="prenda">' +
+        '<div class="prenda__foto">' + foto(p) + '<span class="sello">−' + descuento(p) + "%</span></div>" +
+        '<div class="prenda__datos"><div class="prenda__nombre">' + esc(p.nombre) + "</div>" +
+        '<div class="prenda__precio"><s>' + gs(p.antes) + "</s><b>" + gs(p.precio) + "</b></div>" +
+        '<div class="prenda__acciones"><button class="boton boton--vidrio" data-cambiar-oferta="' + esc(p.id) + '">Cambiar precio</button>' +
+        '<button class="boton boton--texto boton--peligro" data-sacar-oferta="' + esc(p.id) + '">Sacar</button></div></div></li>';
+    }).join("");
+    $("[data-nada-ofertas]").hidden = lista.length > 0;
+  }
+
+  $("[data-ofertas-activas]").addEventListener("change", function () {
+    var nuevo = copia(catalogo);
+    nuevo.ajustes = Object.assign({}, nuevo.ajustes, { ofertasActivas: this.checked });
+    var on = this.checked;
+    guardarCatalogo(nuevo, on ? "Ofertas encendidas: ya se ven en la web" : "Ofertas apagadas: la web muestra precios normales")
+      .catch(function (err) { avisar(err.message, true); pintarOfertas(); });
+  });
+  $("[data-lista-ofertas]").addEventListener("click", function (e) {
+    var cambiar = e.target.closest("[data-cambiar-oferta]");
+    var sacar = e.target.closest("[data-sacar-oferta]");
+    if (cambiar) { abrirSelectorOferta(); elegirParaOferta(cambiar.dataset.cambiarOferta); return; }
+    if (!sacar || !confirmarConToque(sacar, "¿Sacar?")) return;
+    var nuevo = copia(catalogo);
+    var p = nuevo.productos.find(function (x) { return x.id === sacar.dataset.sacarOferta; });
+    p.precio = p.antes;
+    p.antes = 0;
+    guardarCatalogo(nuevo, "Listo, " + p.nombre + " volvió a su precio normal").catch(function (err) { avisar(err.message, true); });
+  });
+
+  // Elegir una prenda que ya existe y ponerle precio de oferta
+  var dialogoOferta = $("[data-dialogo-oferta]");
+  var formO = $("[data-form-oferta]");
+  var ofertaElegida = null;
+
+  function abrirSelectorOferta() {
+    if (!catalogo) return;
+    ofertaElegida = null;
+    $("[data-buscar-oferta]").value = "";
+    pasoOferta(1);
+    pintarSelector();
+    dialogoOferta.showModal();
+  }
+  function pasoOferta(n) {
+    $("[data-oferta-paso1]").hidden = n !== 1;
+    $("[data-oferta-paso2]").hidden = n !== 2;
+    $("[data-oferta-pie]").hidden = n !== 2;
+    $("[data-oferta-error]").textContent = "";
+    $("[data-oferta-titulo]").textContent = n === 1 ? "¿Qué prenda ponés en oferta?" : "Precio de oferta";
+  }
+  function pintarSelector() {
+    var q = normal($("[data-buscar-oferta]").value);
+    var lista = catalogo.productos.filter(function (p) { return !q || normal(p.nombre + " " + p.id).indexOf(q) !== -1; });
+    $("[data-selector-prendas]").innerHTML = lista.map(function (p) {
+      return '<li><button type="button" data-elegir="' + esc(p.id) + '"><div class="prenda__foto">' + foto(p) +
+        (p.antes ? '<span class="sello">−' + descuento(p) + "%</span>" : "") + "</div>" +
+        "<span>" + esc(p.nombre) + "</span><small>" + (p.antes ? "Ya en oferta · " + gs(p.precio) : gs(p.precio)) + "</small></button></li>";
+    }).join("");
+  }
+  $("[data-buscar-oferta]").addEventListener("input", pintarSelector);
+  $("[data-selector-prendas]").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-elegir]");
+    if (b) elegirParaOferta(b.dataset.elegir);
+  });
+  function elegirParaOferta(id) {
+    ofertaElegida = porId(id);
+    if (!ofertaElegida) return;
+    var normalMenor = ofertaElegida.antes || ofertaElegida.precio;
+    $("[data-oferta-prenda]").innerHTML = '<div class="miniatura">' + foto(ofertaElegida) + "</div><div><b>" + esc(ofertaElegida.nombre) +
+      "</b><span>Precio normal: " + gs(normalMenor) + "</span></div>";
+    formO.precioOferta.value = ofertaElegida.antes ? miles(ofertaElegida.precio) : "";
+    actualizarAhorro();
+    pasoOferta(2);
+    setTimeout(function () { formO.precioOferta.focus(); }, 40);
+  }
+  function actualizarAhorro() {
+    if (!ofertaElegida) return;
+    var normalMenor = ofertaElegida.antes || ofertaElegida.precio;
+    var n = numero(formO.precioOferta.value);
+    $("[data-oferta-ahorro]").textContent = n && n < normalMenor
+      ? "En la web se va a ver " + gs(normalMenor) + " tachado y el sello −" + Math.round((1 - n / normalMenor) * 100) + "%."
+      : "Escribí el precio o tocá un descuento.";
+  }
+  formO.precioOferta.addEventListener("input", actualizarAhorro);
+  formO.addEventListener("click", function (e) { if (e.target.closest("[data-desc]")) setTimeout(actualizarAhorro, 0); });
+  $("[data-oferta-volver]").addEventListener("click", function () { pasoOferta(1); });
+  $$("[data-cerrar-oferta]").forEach(function (b) { b.addEventListener("click", function () { dialogoOferta.close(); }); });
+  dialogoOferta.addEventListener("click", function (e) { if (e.target === dialogoOferta) dialogoOferta.close(); });
+  formO.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var normalMenor = ofertaElegida.antes || ofertaElegida.precio;
+    var n = numero(formO.precioOferta.value);
+    if (!n) { $("[data-oferta-error]").textContent = "Poné el precio de oferta."; return; }
+    if (n >= normalMenor) { $("[data-oferta-error]").textContent = "Tiene que ser más barato que " + gs(normalMenor) + "."; return; }
+    var nuevo = copia(catalogo);
+    var p = nuevo.productos.find(function (x) { return x.id === ofertaElegida.id; });
+    p.antes = normalMenor;
+    p.precio = n;
+    if (p.precioMayorista > n) p.precioMayorista = n;
+    var b = $("[data-oferta-guardar]");
+    b.disabled = true;
+    guardarCatalogo(nuevo, p.nombre + " quedó en oferta a " + gs(n) + (ofertasActivas() ? "" : " (las ofertas están apagadas)"))
+      .then(function () { dialogoOferta.close(); })
+      .catch(function (err) { $("[data-oferta-error]").textContent = err.message; })
       .then(function () { b.disabled = false; });
   });
 
@@ -527,18 +759,16 @@
     $("[data-lista-categorias]").innerHTML = Object.keys(catalogo.categorias).map(function (k) {
       var n = catalogo.productos.filter(function (p) { return p.categoria === k; }).length;
       return '<li><input value="' + esc(catalogo.categorias[k]) + '" data-categoria="' + esc(k) + '" aria-label="Nombre de la categoría" maxlength="60">' +
-        "<small>" + n + (n === 1 ? " producto" : " productos") + "</small>" +
+        "<small>" + n + (n === 1 ? " prenda" : " prendas") + "</small>" +
         '<button type="button" class="boton boton--texto boton--chico boton--peligro" data-borrar-categoria="' + esc(k) + '"' + (n ? " disabled" : "") + ">Borrar</button></li>";
     }).join("");
   }
-
   $("[data-form-ajustes]").addEventListener("submit", function (e) {
     e.preventDefault();
     var nuevo = copia(catalogo);
     nuevo.ajustes = Object.assign({}, nuevo.ajustes, { mayoristaMinimo: Number(e.target.mayoristaMinimo.value) });
     guardarCatalogo(nuevo, "Ajustes guardados").catch(function (err) { avisar(err.message, true); });
   });
-
   $("[data-lista-categorias]").addEventListener("change", function (e) {
     var k = e.target.dataset.categoria;
     if (!k) return;
@@ -575,13 +805,13 @@
       pedidos = r.pedidos;
       pintarPedidos();
       pintarFinanzas();
-      $("[data-bloque-ejemplo]").hidden = !pedidos.some(function (p) { return p.demo; }) && !movimientos.some(function (m) { return m.demo; });
+      if (catalogo) pintarInicio();
+      mostrarBloqueEjemplo();
     }).catch(function (err) {
       if (err.estado !== 401) avisar(err.message, true);
     }).then(function () { cargandoPedidos = false; });
   }
   $("[data-recargar-pedidos]").addEventListener("click", function () { cargarPedidos(); avisar("Pedidos actualizados"); });
-  // Mientras el panel está abierto, revisa si entraron pedidos cada minuto.
   setInterval(function () {
     if (!document.hidden && !$('[data-vista="app"]').hidden) cargarPedidos();
   }, 60000);
@@ -594,15 +824,6 @@
     var burbuja = $("[data-burbuja]");
     burbuja.hidden = !nuevos;
     burbuja.textContent = nuevos;
-
-    var inicioMes = new Date(); inicioMes.setDate(1); inicioMes.setHours(0, 0, 0, 0);
-    var delMes = pedidos.filter(function (p) { return new Date(p.fecha) >= inicioMes && VENTA.indexOf(p.estado) !== -1; });
-    var porEnviar = pedidos.filter(function (p) { return p.estado === "confirmado" || p.estado === "pagado"; }).length;
-    $("[data-resumen-pedidos]").innerHTML =
-      '<div class="dato' + (nuevos ? " dato--alerta" : "") + '"><span>Nuevos sin responder</span><b>' + nuevos + "</b></div>" +
-      '<div class="dato"><span>Por preparar o enviar</span><b>' + porEnviar + "</b></div>" +
-      '<div class="dato"><span>Ventas del mes</span><b>' + delMes.length + "</b></div>" +
-      '<div class="dato"><span>Vendido este mes</span><b>' + gs(delMes.reduce(function (s, p) { return s + p.total; }, 0)) + "</b></div>";
 
     var cuenta = function (f) { return pedidos.filter(f).length; };
     var filtros = [["activos", "En curso", cuenta(function (p) { return ACTIVOS.indexOf(p.estado) !== -1; })]]
@@ -619,7 +840,7 @@
       return !q || normal(p.codigo + " " + p.cliente.nombre + " " + p.cliente.direccion).indexOf(q) !== -1;
     });
 
-    $("[data-lista-pedidos]").innerHTML = lista.map(pedidoHTML).join("");
+    $("[data-lista-pedidos]").innerHTML = lista.slice(0, 150).map(pedidoHTML).join("");
     $("[data-nada-pedidos]").hidden = lista.length > 0;
     $("[data-nada-pedidos]").textContent = pedidos.length ? "No hay pedidos con ese filtro." :
       "Todavía no entró ningún pedido. Cuando un cliente envíe su pedido desde la web, aparece acá.";
@@ -632,16 +853,20 @@
       '<span class="pedido__codigo">' + esc(p.codigo) + "</span>" +
       '<span class="pedido__cliente">' + esc(p.cliente.nombre) + "<small>" + cuando(p.fecha) + " · " + entrega + "</small></span>" +
       '<span class="estado estado--' + p.estado + '">' + NOMBRE_ESTADO[p.estado] + "</span>" +
-      '<span class="pedido__total">' + gs(p.total) + "<small>" + p.unidades + (p.unidades === 1 ? " prenda" : " prendas") +
+      '<span class="pedido__total"><b>' + gs(p.total) + "</b><small>" + p.unidades + (p.unidades === 1 ? " prenda" : " prendas") +
       (p.porMayor ? " · por mayor" : "") + "</small></span></button>";
     if (!abiertoYa) return '<li class="pedido' + (p.estado === "nuevo" ? " pedido--nuevo" : "") + '">' + cab + "</li>";
 
     var items = p.items.map(function (i) {
-      return "<li><div>" + i.cant + " × " + esc(i.nombre) + "<br><span>" + esc(i.id) + " · talle " + esc(i.talle) + " · " + esc(i.color) +
+      return '<li><div class="miniatura">' + foto(porId(i.id)) + "</div><div>" + i.cant + " × " + esc(i.nombre) + "<br><span>Talle " + esc(i.talle) + " · " + esc(i.color) +
         "</span></div><b>" + gs(i.precio * i.cant) + "</b></li>";
     }).join("");
-    var pasos = ESTADOS.map(function (e) {
-      return '<button type="button" data-estado="' + e[0] + '" data-codigo="' + esc(p.codigo) + '"' + (p.estado === e[0] ? ' aria-current="true"' : "") + ">" + e[1] + "</button>";
+    var sig = SIGUIENTE[p.estado];
+    var principal = sig ? '<button type="button" class="boton boton--rojo boton--chico" data-estado="' + sig[0] + '" data-codigo="' + esc(p.codigo) + '">' + sig[1] + "</button>" : "";
+    var cancelar = p.estado !== "cancelado" && p.estado !== "entregado"
+      ? '<button type="button" class="boton boton--texto boton--chico boton--peligro" data-estado="cancelado" data-codigo="' + esc(p.codigo) + '">Cancelar pedido</button>' : "";
+    var otros = ESTADOS.map(function (e) {
+      return '<button type="button" data-estado="' + e[0] + '" data-codigo="' + esc(p.codigo) + '" aria-pressed="' + (p.estado === e[0]) + '">' + e[1] + "</button>";
     }).join("");
     var notaStock = p.stockDescontado ? "<b>✓ Stock descontado.</b> Si lo cancelás, vuelve al stock."
       : p.estado === "cancelado" ? "Cancelado: no se descontó stock."
@@ -650,11 +875,12 @@
       '<div class="pedido__detalle"><ul class="pedido__items">' + items + "</ul>" +
       '<div class="pedido__info"><dl>' +
       "<dt>Fecha</dt><dd>" + new Date(p.fecha).toLocaleString("es-PY", { dateStyle: "medium", timeStyle: "short" }) + "</dd>" +
-      "<dt>Modo</dt><dd>" + (p.modo === "mayorista" ? (p.porMayor ? "Por mayor" : "Pidió por mayor, sin llegar al mínimo") : "Por menor") + "</dd>" +
+      "<dt>Tipo</dt><dd>" + (p.modo === "mayorista" ? (p.porMayor ? "Por mayor" : "Pidió por mayor, sin llegar al mínimo") : "Por menor") + "</dd>" +
       "<dt>Entrega</dt><dd>" + (p.cliente.entrega === "envio" ? "Envío a " + esc(p.cliente.direccion) : "Retiro en " + esc(p.cliente.sucursal)) + "</dd>" +
       "<dt>Total</dt><dd><b>" + gs(p.total) + "</b></dd></dl>" +
-      '<div class="pasos" role="group" aria-label="Estado del pedido">' + pasos + "</div>" +
+      '<div class="siguiente">' + principal + cancelar + "</div>" +
       '<p class="nota-stock">' + notaStock + "</p>" +
+      '<details class="otros-estados"><summary>Cambiar a otro estado</summary><div class="chips">' + otros + "</div></details>" +
       '<label class="campo"><span>Nota interna</span><textarea rows="2" data-nota="' + esc(p.codigo) + '" placeholder="Ej.: pagó por transferencia, sale el martes">' + esc(p.nota) + "</textarea></label>" +
       "</div></div></li>";
   }
@@ -664,7 +890,6 @@
     if (b) { filtroEstado = b.dataset.valor; pintarPedidos(); }
   });
   $("[data-buscar-pedido]").addEventListener("input", pintarPedidos);
-
   $("[data-lista-pedidos]").addEventListener("click", function (e) {
     var d = e.target.closest("[data-desplegar]");
     if (d) {
@@ -673,8 +898,9 @@
       return;
     }
     var b = e.target.closest("[data-estado]");
-    if (!b || b.getAttribute("aria-current") === "true") return;
-    $$("[data-codigo]", b.parentNode).forEach(function (x) { x.disabled = true; });
+    if (!b || b.getAttribute("aria-pressed") === "true") return;
+    if (b.dataset.estado === "cancelado" && !confirmarConToque(b, "¿Cancelar? Tocá de nuevo")) return;
+    $$("[data-codigo]", b.closest(".pedido")).forEach(function (x) { x.disabled = true; });
     cambiarPedido({ codigo: b.dataset.codigo, estado: b.dataset.estado }, "Pedido " + NOMBRE_ESTADO[b.dataset.estado].toLowerCase());
   });
   $("[data-lista-pedidos]").addEventListener("change", function (e) {
@@ -688,9 +914,14 @@
       if (i !== -1) pedidos[i] = r.pedido;
       abierto[r.pedido.codigo] = true;
       pintarPedidos();
+      pintarFinanzas();
       avisar(r.aviso || mensaje, !!r.aviso);
       if (cambio.estado) cargarCatalogo(); // el stock pudo cambiar
     }).catch(function (err) { avisar(err.message, true); pintarPedidos(); });
+  }
+
+  function mostrarBloqueEjemplo() {
+    $("[data-bloque-ejemplo]").hidden = !pedidos.some(function (p) { return p.demo; }) && !movimientos.some(function (m) { return m.demo; });
   }
 
   /* ---------- Finanzas ---------- */
@@ -839,7 +1070,7 @@
     var max = Math.max.apply(null, cubetas.map(function (c) { return c.total; }).concat([1]));
     var mejor = cubetas.reduce(function (a, c) { return c.total > a.total ? c : a; }, cubetas[0] || { total: 0 });
     $("[data-grafico-nota]").textContent = porMes ? "Pasá el mouse por una barra para ver el detalle" : "Semanas de lunes a domingo";
-    $(".panel--ancho h2").textContent = porMes ? "Ingresos por mes" : "Ingresos por semana";
+    $("[data-grafico-titulo]").textContent = porMes ? "Ingresos por mes" : "Ingresos por semana";
     $("[data-grafico-semanas]").innerHTML = cubetas.map(function (c) {
       var alto = (c.total / max) * 100;
       var detalle = (porMes ? "Mes de " : "Semana del ") + c.etiqueta + ": " + gs(c.total) + " (web " + gs(c.web) + ", local " + gs(c.total - c.web) + ")";
@@ -851,6 +1082,7 @@
     }).join("");
   }
   function abreviar(n) {
+    if (!n) return "Gs. 0";
     return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(".", ",") + " M" : Math.round(n / 1000) + " mil";
   }
 
@@ -958,6 +1190,7 @@
     }).catch(function (err) { avisar(err.message, true); })
       .then(function () { b.disabled = false; b.dataset.confirmar = ""; b.textContent = "Borrar pedidos y caja de ejemplo"; });
   });
+
 
   /* ---------- Arranque ---------- */
   api("/api/login").then(function (r) { r.sesion ? iniciar() : mostrar("login"); })

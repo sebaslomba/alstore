@@ -24,6 +24,22 @@
     if (datos.categorias) window.CATEGORIAS = datos.categorias;
     if (datos.ajustes && datos.ajustes.mayoristaMinimo) window.TIENDA.mayoristaMinimo = datos.ajustes.mayoristaMinimo;
     window.ALSTORE.conectado = true;
+    if (datos.ajustes && datos.ajustes.ofertasActivas === false) apagarOfertas();
+  }
+
+  // Ofertas apagadas desde el panel: se saca el link "Ofertas" del menú y los botones que llevaban ahí
+  // apuntan a la primera sección que sí se ve.
+  function apagarOfertas() {
+    document.documentElement.classList.add("sin-ofertas");
+    var arreglar = function () {
+      var destino = document.querySelector("main section[id]:not([hidden]):not(#ofertas)");
+      document.querySelectorAll('a[href="#ofertas"]').forEach(function (a) {
+        if (a.closest("nav")) a.hidden = true;
+        else if (destino) a.setAttribute("href", "#" + destino.id);
+      });
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arreglar); else arreglar();
+    setTimeout(arreglar, 400);
   }
 
   window.ALSTORE = {

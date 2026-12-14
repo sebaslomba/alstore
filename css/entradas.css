@@ -1,0 +1,86 @@
+/* Entradas de sección (js/entradas.js). Solo actúa con la clase .con-entradas en <html>,
+   que el script pone únicamente si el visitante no pidió reducir el movimiento. */
+
+.con-entradas .escena { position: relative; }
+
+/* Trama que tapa la sección hasta que llega a la pantalla */
+.escena__trama {
+  position: absolute; z-index: 9; top: 0; left: calc(50% - 50vw);
+  width: 100vw; height: min(100%, 100vh);
+  pointer-events: none; image-rendering: pixelated;
+}
+
+/* Título: espera a la trama aunque app.js ya lo haya marcado visible */
+.con-entradas .escena:not(.entro) .titulo-seccion .linea > span { transform: translateY(105%) rotate(3deg); transition: none; }
+.con-entradas .escena.entro .titulo-seccion .linea > span { transition: transform 1.1s cubic-bezier(.16, 1, .3, 1); }
+.con-entradas .escena.entro .titulo-seccion .linea:nth-child(2) > span { transition-delay: .08s; }
+
+/* Palabras que suben una por una */
+.palabra { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+.palabra > span { display: inline-block; }
+.con-entradas .escena .palabra > span { transform: translateY(110%); }
+.con-entradas .escena.entro .palabra > span {
+  transform: none;
+  transition: transform .9s cubic-bezier(.16, 1, .3, 1) calc(.25s + var(--n) * .025s);
+}
+
+/* Párrafos con datos adentro (no se parten): suben enteros */
+.con-entradas .escena .escena__sube { opacity: 0; transform: translateY(1.2rem); }
+.con-entradas .escena.entro .escena__sube { opacity: 1; transform: none; transition: opacity .8s .3s, transform 1s .3s cubic-bezier(.16, 1, .3, 1); }
+
+/* Ofertas: las tarjetas entran de abajo, cada una a su tiempo, y la foto se aleja */
+.con-entradas .escena .oferta { opacity: 0; translate: 0 18vh; rotate: 4deg; }
+.con-entradas .escena.entro .oferta {
+  opacity: 1; translate: 0 0; rotate: 0deg;
+  transition: opacity .6s, translate 1.2s cubic-bezier(.16, 1, .3, 1), rotate 1.2s cubic-bezier(.16, 1, .3, 1);
+}
+.con-entradas .escena .oferta__foto img { scale: 1.35; }
+.con-entradas .escena.entro .oferta__foto img { scale: 1; transition: scale 1.6s cubic-bezier(.16, 1, .3, 1), transform .7s cubic-bezier(.16, 1, .3, 1); }
+.con-entradas .escena .oferta__sello { scale: 0; }
+.con-entradas .escena.entro .oferta__sello { scale: 1; transition: scale .7s cubic-bezier(.34, 1.56, .64, 1); }
+.con-entradas .escena.entro .oferta:nth-child(1), .con-entradas .escena.entro .oferta:nth-child(1) * { transition-delay: .15s; }
+.con-entradas .escena.entro .oferta:nth-child(2), .con-entradas .escena.entro .oferta:nth-child(2) * { transition-delay: .27s; }
+.con-entradas .escena.entro .oferta:nth-child(3), .con-entradas .escena.entro .oferta:nth-child(3) * { transition-delay: .39s; }
+.con-entradas .escena.entro .oferta:nth-child(4), .con-entradas .escena.entro .oferta:nth-child(4) * { transition-delay: .51s; }
+.con-entradas .escena.entro .oferta:nth-child(n+5), .con-entradas .escena.entro .oferta:nth-child(n+5) * { transition-delay: .63s; }
+.con-entradas .escena.entro .oferta__sello { transition-delay: .9s !important; }
+/* después de entrar, el hover de la foto responde al instante */
+.con-entradas .escena.entro .oferta__boton:hover img { transition-delay: 0s !important; }
+
+/* Fotos sueltas (sucursales, pila por mayor) se alejan al entrar */
+.con-entradas .escena .sucursales__foto { clip-path: inset(0 0 100% 0 round var(--radio)); scale: 1.15; }
+.con-entradas .escena.entro .sucursales__foto { clip-path: inset(0 0 0 0 round var(--radio)); scale: 1; transition: clip-path 1.2s .2s cubic-bezier(.7, 0, .2, 1), scale 1.6s .2s cubic-bezier(.16, 1, .3, 1); }
+
+/* ---------- Rótulo fijo: 02 /07 ──── Ofertas ---------- */
+.rotulo {
+  position: fixed; left: clamp(.9rem, 2.5vw, 1.75rem); bottom: clamp(.9rem, 2.5vw, 1.6rem); z-index: 14;
+  display: flex; align-items: center; gap: .5rem;
+  padding: .45rem .8rem .45rem .7rem; border-radius: 999px;
+  background: var(--vidrio); border: 1px solid var(--borde);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+  font: 800 .78rem/1 var(--fuente); letter-spacing: .06em; text-transform: uppercase; color: var(--texto);
+  pointer-events: none;
+  opacity: 0; transform: translateY(1rem);
+  transition: opacity .4s, transform .6s cubic-bezier(.16, 1, .3, 1);
+}
+.rotulo.visible { opacity: 1; transform: none; }
+.rotulo__num { display: block; height: 1em; overflow: hidden; font: 900 1rem/1 var(--titulos); color: var(--rojo); }
+.rotulo__rueda { display: flex; flex-direction: column; transition: transform .7s cubic-bezier(.65, 0, .35, 1); }
+.rotulo__rueda > span { display: block; height: 1em; }
+.rotulo__total { font: 700 .8rem/1 var(--titulos); color: var(--gris); margin-left: -.3rem; }
+.rotulo__barra { width: 2.2rem; height: 2px; background: var(--borde-fuerte); overflow: hidden; }
+.rotulo__barra > span { display: block; height: 100%; background: var(--rojo); transform: scaleX(0); transform-origin: left; }
+.rotulo__nombre { display: block; overflow: hidden; }
+.rotulo__nombre > span { display: block; white-space: nowrap; }
+.rotulo__nombre > span.cambia { animation: rotulo-nombre .6s cubic-bezier(.16, 1, .3, 1); }
+@keyframes rotulo-nombre { from { transform: translateY(110%); } to { transform: none; } }
+body.en-portada .rotulo { opacity: 0; transform: translateY(1rem); }
+/* con un diálogo abierto no hace falta */
+body:has(dialog[open]) .rotulo { opacity: 0; }
+
+@media (max-width: 760px) {
+  .rotulo { font-size: .7rem; padding: .4rem .7rem .4rem .6rem; gap: .4rem; }
+  .rotulo__barra { width: 1.4rem; }
+  .rotulo__nombre { max-width: 26vw; }
+  .rotulo__nombre > span { overflow: hidden; text-overflow: ellipsis; }
+}

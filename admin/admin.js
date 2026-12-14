@@ -189,6 +189,7 @@
       if (filtroStock === "poco" && !tienePoco(p)) return false;
       if (filtroStock === "agotados" && !estaAgotado(p)) return false;
       if (filtroStock === "ocultos" && p.visible !== false) return false;
+      if (filtroStock === "ofertas" && !p.antes) return false;
       return !q || normal(p.nombre + " " + p.id + " " + p.colores.join(" ")).indexOf(q) !== -1;
     });
 
@@ -200,7 +201,9 @@
           }).join("")
         : '<span class="libre">' + esc(p.talles.join(" · ")) + " · sin control de stock</span>";
       var marcas = (p.visible === false ? '<span class="marca marca--oculto">Oculto</span>' : "") +
-        (estaAgotado(p) ? '<span class="marca marca--agotado">Agotado</span>' : p.nuevo ? '<span class="marca marca--nuevo">Nuevo</span>' : "");
+        (estaAgotado(p) ? '<span class="marca marca--agotado">Agotado</span>' : p.nuevo ? '<span class="marca marca--nuevo">Nuevo</span>' : "") +
+        (p.antes ? '<span class="marca marca--oferta">Oferta</span>' : "") +
+        (p.candente ? '<span class="marca marca--candente">Candente #' + p.candente + "</span>" : "");
       return '<li class="producto' + (p.visible === false ? " producto--oculto" : "") + '" data-editar="' + esc(p.id) + '" tabindex="0" role="button" aria-label="Editar ' + esc(p.nombre) + '">' +
         '<div class="miniatura">' + (p.imagen ? '<img src="' + esc(url(p.imagen)) + '" alt="" loading="lazy">' : iconoPrenda()) + "</div>" +
         '<div class="producto__principal"><div class="producto__nombre">' + esc(p.nombre) + "</div>" +
@@ -247,6 +250,7 @@
         return {
           id: p.id, nombre: p.nombre, categoria: p.categoria, precio: p.precio, precioMayorista: p.precioMayorista,
           talles: p.talles, colores: p.colores, stock: stock, imagen: p.imagen || "", nuevo: !!p.nuevo, visible: true,
+          antes: p.antes || 0, candente: p.candente || 0,
         };
       });
       guardarCatalogo({ productos: productos, categorias: window.CATEGORIAS || {}, ajustes: { mayoristaMinimo: 6 } },
@@ -295,6 +299,8 @@
     formP.categoria.value = borrador.categoria;
     formP.precio.value = borrador.precio ? miles(borrador.precio) : "";
     formP.precioMayorista.value = borrador.precioMayorista ? miles(borrador.precioMayorista) : "";
+    formP.antes.value = borrador.antes ? miles(borrador.antes) : "";
+    formP.candente.value = borrador.candente || "";
     formP.descripcion.value = borrador.descripcion || "";
     formP.nuevo.checked = !!borrador.nuevo;
     formP.visible.checked = borrador.visible !== false;
@@ -462,6 +468,8 @@
     p.categoria = formP.categoria.value;
     p.precio = numero(formP.precio.value);
     p.precioMayorista = numero(formP.precioMayorista.value) || p.precio;
+    p.antes = numero(formP.antes.value);
+    p.candente = numero(formP.candente.value);
     p.descripcion = formP.descripcion.value.trim();
     p.nuevo = formP.nuevo.checked;
     p.visible = formP.visible.checked;
@@ -475,7 +483,8 @@
 
     var falta = !p.nombre ? "Poné el nombre." : !p.id ? "Poné un código." : !p.precio ? "Poné el precio por menor." :
       !p.talles.length ? "Agregá al menos un talle." : !p.colores.length ? "Agregá al menos un color." :
-      p.precioMayorista > p.precio ? "El precio por mayor no puede ser más caro que el por menor." : "";
+      p.precioMayorista > p.precio ? "El precio por mayor no puede ser más caro que el por menor." :
+      p.antes && p.antes <= p.precio ? "El precio anterior tiene que ser mayor al actual (si no hay oferta, dejalo vacío)." : "";
     var repetido = catalogo.productos.some(function (x) { return x.id.toUpperCase() === p.id && x.id !== idOriginal; });
     if (!falta && repetido) falta = "Ya hay otro producto con el código " + p.id + ".";
     if (falta) { $("[data-editor-error]").textContent = falta; return; }

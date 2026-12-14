@@ -21,6 +21,8 @@ export async function GET() {
       };
       if (p.descripcion) salida.descripcion = p.descripcion;
       if (p.nuevo) salida.nuevo = true;
+      if (p.antes) salida.antes = p.antes;
+      if (p.candente) salida.candente = p.candente;
       if (sinStock.length) salida.tallesAgotados = sinStock;
       if (p.talles.length && sinStock.length === p.talles.length) salida.agotado = true;
       return salida;

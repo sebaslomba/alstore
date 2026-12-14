@@ -65,8 +65,14 @@ export function validar(c) {
       nuevo: !!p.nuevo,
       visible: p.visible !== false,
     };
+    // Opcionales: precio anterior (sale en Ofertas) y puesto en "Lo más candente" (1 = el más pedido).
+    const antes = entero(p.antes);
+    if (antes) limpio.antes = antes;
+    const candente = entero(p.candente);
+    if (candente) limpio.candente = Math.min(candente, 99);
     if (!limpio.precio) return { problema: "Falta el precio por menor de " + nombre + "." };
     if (!limpio.precioMayorista) limpio.precioMayorista = limpio.precio;
+    if (limpio.antes && limpio.antes <= limpio.precio) return { problema: "En " + nombre + ", el precio anterior tiene que ser mayor al actual." };
     productos.push(limpio);
   }
   const minimo = entero(c.ajustes && c.ajustes.mayoristaMinimo) || 6;

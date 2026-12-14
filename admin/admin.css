@@ -156,6 +156,8 @@ textarea { resize: vertical; }
 .marca { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: .12rem .45rem; border-radius: .35rem; }
 .marca--nuevo { background: rgba(227, 51, 59, .18); color: #ff8a8f; }
 .marca--oculto { background: var(--superficie-3); color: var(--gris); }
+.marca--oferta { background: rgba(62, 207, 122, .14); color: var(--verde); }
+.marca--candente { background: rgba(240, 180, 60, .16); color: var(--ambar); }
 .marca--agotado { background: rgba(227, 51, 59, .18); color: #ff8a8f; }
 .producto__flecha { color: var(--gris-2); }
 

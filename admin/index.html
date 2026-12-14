@@ -72,6 +72,7 @@
           <button aria-pressed="true" data-valor="todos">Todos</button>
           <button aria-pressed="false" data-valor="poco">Poco stock</button>
           <button aria-pressed="false" data-valor="agotados">Agotados</button>
+          <button aria-pressed="false" data-valor="ofertas">Ofertas</button>
           <button aria-pressed="false" data-valor="ocultos">Ocultos</button>
         </div>
       </div>
@@ -179,6 +180,17 @@
             <label class="campo">
               <span>Precio por mayor</span>
               <div class="moneda"><em>Gs.</em><input name="precioMayorista" inputmode="numeric" data-gs></div>
+            </label>
+          </div>
+
+          <div class="fila">
+            <label class="campo">
+              <span>Precio anterior <small>(si lo ponés, sale en Ofertas)</small></span>
+              <div class="moneda"><em>Gs.</em><input name="antes" inputmode="numeric" data-gs placeholder="Sin oferta"></div>
+            </label>
+            <label class="campo">
+              <span>Puesto en Lo más candente <small>(1 = el más pedido)</small></span>
+              <input name="candente" type="number" min="1" max="99" inputmode="numeric" placeholder="No aparece">
             </label>
           </div>
 

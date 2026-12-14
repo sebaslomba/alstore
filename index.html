@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AL Store | Moda masculina en Paraguay</title>
   <meta name="description" content="Ropa de hombre por mayor y por menor. Sucursales en Villa Elisa, Fernando de la Mora Zona Sur y Luque. Envíos a todo el país.">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#171717">
   <link rel="icon" href="img/logo-al-store.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,12 +15,15 @@
 <body>
   <header class="barra">
     <a class="barra__logo" href="#inicio" aria-label="AL Store, inicio">
-      <img src="img/logo-al-store.png" alt="AL Store" width="254" height="135">
+      <img src="img/logo-al-store-claro.png" alt="AL Store" width="254" height="135">
     </a>
     <nav class="barra__nav" aria-label="Secciones">
       <a href="#catalogo">Catálogo</a>
       <a href="#sucursales">Sucursales</a>
     </nav>
+    <button class="barra__buscar" type="button" data-abrir-paleta aria-haspopup="dialog">
+      <span>Buscar</span><kbd>/</kbd>
+    </button>
     <button class="barra__pedido" type="button" data-abrir-pedido aria-haspopup="dialog">
       Mi pedido <span class="contador" data-contador>0</span>
     </button>
@@ -28,6 +31,7 @@
 
   <main id="inicio">
     <section class="portada">
+      <canvas class="portada__fondo" data-fondo aria-hidden="true"></canvas>
       <h1 class="portada__titulo">
         <span>Ropa de hombre</span>
         <span>por mayor</span>
@@ -57,7 +61,7 @@
         <div class="catalogo__herramientas">
           <label class="buscador">
             <span class="sr">Buscar prendas</span>
-            <input type="search" placeholder="Buscar: jean, camisa, gorra…" data-buscador>
+            <input type="search" placeholder="Buscar: jean, lino, buzo…" data-buscador>
           </label>
           <div class="modo" role="radiogroup" aria-label="Tipo de compra">
             <button type="button" role="radio" aria-checked="true" data-modo="minorista">Por menor</button>
@@ -86,7 +90,7 @@
   </main>
 
   <footer class="pie">
-    <img src="img/logo-al-store.png" alt="AL Store" width="127" height="68">
+    <img src="img/logo-al-store-claro.png" alt="AL Store" width="127" height="68">
     <p>#SomosWolfking</p>
     <nav aria-label="Redes">
       <a data-link-instagram href="#" target="_blank" rel="noopener">Instagram</a>
@@ -160,6 +164,16 @@
         <p class="pedido__ayuda">Se abre WhatsApp con tu pedido escrito. Ahí te confirmamos stock, envío y forma de pago.</p>
       </form>
     </div>
+  </dialog>
+
+  <!-- Buscador rápido -->
+  <dialog class="paleta" data-paleta aria-label="Buscar prendas">
+    <div class="paleta__entrada">
+      <input type="search" placeholder="¿Qué estás buscando?" data-paleta-input aria-controls="paleta-lista" autocomplete="off">
+      <kbd>esc</kbd>
+    </div>
+    <ul class="paleta__lista" id="paleta-lista" role="listbox" data-paleta-lista></ul>
+    <p class="paleta__pie"><kbd>↑</kbd><kbd>↓</kbd> para moverte <kbd>↵</kbd> para abrir</p>
   </dialog>
 
   <div class="aviso" data-aviso role="status" aria-live="polite"></div>

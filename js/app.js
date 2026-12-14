@@ -109,15 +109,17 @@
     });
     $("[data-grilla]").innerHTML = lista.map(function (p) {
       var foto = p.imagen ? '<img src="' + esc(p.imagen) + '" alt="" loading="lazy">' : dibujo(p.categoria);
-      var marca = p.agotado ? '<span class="prenda__marca prenda__marca--agotado">Agotado</span>'
-        : p.nuevo ? '<span class="prenda__marca">Nuevo ingreso</span>' : "";
+      var etiquetas = '<span class="etiqueta">' + esc(CATEGORIAS[p.categoria]) + "</span>" +
+        (p.agotado ? '<span class="etiqueta etiqueta--agotado">Agotado</span>'
+          : p.nuevo ? '<span class="etiqueta etiqueta--nuevo">Nuevo ingreso</span>' : "");
       var extra = estado.modo === "mayorista" ? "<small>por mayor</small>" : "";
       return '<li class="prenda' + (p.agotado ? " prenda--agotado" : "") + '">' +
         '<button type="button" class="prenda__boton" data-abrir="' + esc(p.id) + '">' +
         '<div class="prenda__foto">' + foto + "</div>" +
+        '<div class="prenda__datos"><div class="prenda__etiquetas">' + etiquetas + "</div>" +
         '<p class="prenda__nombre">' + esc(p.nombre) + "</p>" +
-        '<p class="prenda__precio" style="margin:0">' + gs(precio(p)) + extra + "</p>" +
-        "</button>" + marca + "</li>";
+        '<p class="prenda__precio">' + gs(precio(p)) + extra + "</p></div>" +
+        "</button></li>";
     }).join("");
     $("[data-vacio]").hidden = lista.length > 0;
   }
@@ -290,6 +292,111 @@
     a.textContent = texto; a.classList.add("visible");
     clearTimeout(tAviso); tAviso = setTimeout(function () { a.classList.remove("visible"); }, 2200);
   }
+
+  /* ---------- Buscador rápido (tecla /) ---------- */
+  var paleta = $("[data-paleta]");
+  var pInput = $("[data-paleta-input]");
+  var pLista = $("[data-paleta-lista]");
+  var pResultados = [];
+  var pSel = 0;
+
+  function pintarPaleta() {
+    var q = normal(pInput.value.trim());
+    pResultados = PRODUCTOS.filter(function (p) {
+      return !q || normal(p.nombre + " " + CATEGORIAS[p.categoria] + " " + p.colores.join(" ")).indexOf(q) !== -1;
+    }).slice(0, 8);
+    pSel = Math.min(pSel, Math.max(0, pResultados.length - 1));
+    if (!pResultados.length) {
+      pLista.innerHTML = '<li class="paleta__vacio">No hay prendas con esa palabra. Probá con "jean", "lino" o "buzo".</li>';
+      pInput.removeAttribute("aria-activedescendant");
+      return;
+    }
+    pLista.innerHTML = pResultados.map(function (p, i) {
+      var foto = p.imagen ? '<img src="' + esc(p.imagen) + '" alt="">' : dibujo(p.categoria);
+      return '<li role="option" id="pal-' + i + '" data-pal="' + i + '" aria-selected="' + (i === pSel) + '">' + foto +
+        "<span>" + esc(p.nombre) + "<small>" + esc(CATEGORIAS[p.categoria]) + (p.agotado ? ", agotado" : "") + "</small></span>" +
+        "<strong>" + gs(precio(p)) + "</strong></li>";
+    }).join("");
+    pInput.setAttribute("aria-activedescendant", "pal-" + pSel);
+    var activo = document.getElementById("pal-" + pSel);
+    if (activo) activo.scrollIntoView({ block: "nearest" });
+  }
+  function abrirPaleta() {
+    pInput.value = ""; pSel = 0; pintarPaleta(); paleta.showModal(); pInput.focus();
+  }
+  function elegirPaleta(i) {
+    var p = pResultados[i];
+    if (!p) return;
+    paleta.close(); abrirFicha(p.id);
+  }
+  $$("[data-abrir-paleta]").forEach(function (b) { b.addEventListener("click", abrirPaleta); });
+  pInput.addEventListener("input", function () { pSel = 0; pintarPaleta(); });
+  pInput.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown") { e.preventDefault(); pSel = Math.min(pSel + 1, pResultados.length - 1); pintarPaleta(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); pSel = Math.max(pSel - 1, 0); pintarPaleta(); }
+    else if (e.key === "Enter") { e.preventDefault(); elegirPaleta(pSel); }
+  });
+  pLista.addEventListener("click", function (e) {
+    var li = e.target.closest("[data-pal]");
+    if (li) elegirPaleta(Number(li.dataset.pal));
+  });
+  paleta.addEventListener("click", function (e) { if (e.target === paleta) paleta.close(); });
+  document.addEventListener("keydown", function (e) {
+    var escribiendo = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if ((e.key === "/" && !escribiendo) || (e.key === "k" && (e.metaKey || e.ctrlKey))) {
+      if (document.querySelector("dialog[open]")) return;
+      e.preventDefault(); abrirPaleta();
+    }
+  });
+
+  /* ---------- Fondo de la portada: luz roja tramada ---------- */
+  (function fondo() {
+    var cv = $("[data-fondo]");
+    if (!cv || !cv.getContext) return;
+    var ctx = cv.getContext("2d");
+    var ESCALA = 4; // cada punto de la trama ocupa 4 px de pantalla
+    var bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    var quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var w, h, img, t0 = performance.now(), visible = true;
+
+    function medir() {
+      w = Math.max(1, Math.ceil(cv.clientWidth / ESCALA));
+      h = Math.max(1, Math.ceil(cv.clientHeight / ESCALA));
+      cv.width = w; cv.height = h;
+      img = ctx.createImageData(w, h);
+    }
+    function cuadro(ahora) {
+      var t = (ahora - t0) / 1000;
+      var d = img.data;
+      // Dos focos de luz que se mueven despacio
+      var ax = w * (0.72 + 0.08 * Math.sin(t * 0.35)), ay = h * (0.35 + 0.1 * Math.cos(t * 0.27));
+      var bx = w * (0.25 + 0.1 * Math.cos(t * 0.22)), by = h * (0.8 + 0.08 * Math.sin(t * 0.31));
+      var ra = Math.min(w, h * 2.2) * 0.42, rb = ra * 0.7;
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          var dxa = (x - ax) / ra, dya = (y - ay) / (ra * 0.6);
+          var dxb = (x - bx) / rb, dyb = (y - by) / (rb * 0.6);
+          var v = Math.exp(-(dxa * dxa + dya * dya) * 1.6) * 0.75 + Math.exp(-(dxb * dxb + dyb * dyb) * 1.8) * 0.45;
+          v += 0.04 * Math.sin(x * 0.05 + t * 0.6) * Math.cos(y * 0.07 - t * 0.4);
+          var umbral = (bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+          var i = (y * w + x) * 4;
+          if (v > umbral) { d[i] = 227; d[i + 1] = 51; d[i + 2] = 59; d[i + 3] = Math.min(255, 90 + v * 140); }
+          else { d[i + 3] = 0; }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+    function bucle(ahora) {
+      if (visible) cuadro(ahora);
+      if (!quieto) requestAnimationFrame(bucle);
+    }
+    medir();
+    window.addEventListener("resize", function () { medir(); if (quieto) cuadro(performance.now()); });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }).observe(cv);
+    }
+    requestAnimationFrame(bucle);
+  })();
 
   pintarModo();
   pintarGrilla();

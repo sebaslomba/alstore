@@ -57,6 +57,7 @@ export function validar(c) {
       categoria: p.categoria,
       precio: entero(p.precio),
       precioMayorista: entero(p.precioMayorista),
+      costo: entero(p.costo), // lo que le cuesta a la tienda; nunca sale en la web
       talles,
       colores,
       stock,

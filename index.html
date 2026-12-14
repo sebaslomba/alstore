@@ -18,10 +18,15 @@
       <img src="img/logo-al-store-claro.png" alt="AL Store" width="254" height="135">
     </a>
     <nav class="barra__nav" aria-label="Secciones">
-      <a href="#catalogo">Catálogo</a>
       <a href="#sucursales">Sucursales</a>
+      <a class="barra__catalogo" href="#catalogo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 5.5 5.5 10 7 9.5V20h10V9.5l1.5.5L20 5.5 16 3a4 4 0 0 1-8 0Z"/></svg>
+        <span>Catálogo</span>
+        <svg class="barra__flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
     </nav>
-    <button class="barra__buscar" type="button" data-abrir-paleta aria-haspopup="dialog">
+    <button class="barra__buscar" type="button" data-abrir-paleta aria-haspopup="dialog" aria-label="Buscar prendas">
+      <svg class="barra__lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
       <span>Buscar</span><kbd>/</kbd>
     </button>
     <button class="barra__pedido" type="button" data-abrir-pedido aria-haspopup="dialog">

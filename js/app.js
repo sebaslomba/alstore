@@ -7,6 +7,7 @@
   var CATEGORIAS = window.CATEGORIAS;
   var CLAVE_PEDIDO = "alstore-pedido";
   var CLAVE_MODO = "alstore-modo";
+  var sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Dibujos de línea que se muestran mientras no haya foto del producto.
   var DIBUJOS = {
@@ -130,23 +131,26 @@
   (function rubros() {
     var cont = $("[data-rubros]");
     if (!cont) return;
+    var n = 0;
     cont.innerHTML = Object.keys(CATEGORIAS).map(function (k) {
       var de = PRODUCTOS.filter(function (p) { return p.categoria === k; });
       if (!de.length) return "";
+      n++;
+      var desde = Math.min.apply(null, de.map(function (p) { return p.precio; }));
       var conFoto = de.filter(function (p) { return p.imagen && !p.agotado; });
       var foto = conFoto.length ? '<img src="' + esc(conFoto[0].imagen) + '" alt="" loading="lazy">' : dibujo(k);
-      return '<button type="button" class="rubro" data-rubro="' + k + '">' +
+      return '<button type="button" class="rubro rubro--' + n + '" data-rubro="' + k + '">' +
         '<span class="rubro__foto">' + foto + "</span>" +
-        '<span class="rubro__texto"><strong>' + esc(CATEGORIAS[k]) + "</strong><small>" + de.length + (de.length === 1 ? " modelo" : " modelos") + "</small></span>" +
+        '<span class="rubro__texto"><strong>' + esc(CATEGORIAS[k]) + "</strong><small>" + de.length + (de.length === 1 ? " modelo" : " modelos") + ", desde " + gs(desde) + "</small></span>" +
         '<svg class="rubro__flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +
         "</button>";
     }).join("");
     cont.addEventListener("click", function (e) {
       var b = e.target.closest("[data-rubro]");
       if (!b) return;
+      if (estado.modo !== "minorista") cambiarModo("minorista");
       elegirCategoria(b.dataset.rubro);
-      var cat = $("#catalogo");
-      window.scrollTo({ top: window.scrollY + cat.getBoundingClientRect().top - barra.offsetHeight, behavior: sinMovimiento ? "auto" : "smooth" });
+      irACatalogo();
     });
   })();
 
@@ -177,8 +181,10 @@
       var foto = p.imagen ? '<img src="' + esc(p.imagen) + '" alt="" loading="lazy">' : dibujo(p.categoria);
       var etiquetas = '<span class="etiqueta">' + esc(CATEGORIAS[p.categoria]) + "</span>" +
         (p.agotado ? '<span class="etiqueta etiqueta--agotado">Agotado</span>'
+          : p.antes ? '<span class="etiqueta etiqueta--oferta">Oferta</span>'
           : p.nuevo ? '<span class="etiqueta etiqueta--nuevo">Nuevo ingreso</span>' : "");
-      var extra = estado.modo === "mayorista" ? "<small>por mayor</small>" : "";
+      var extra = estado.modo === "mayorista" ? "<small>por mayor</small>"
+        : p.antes ? "<s>" + gs(p.antes) + "</s>" : "";
       return '<li class="prenda' + (p.agotado ? " prenda--agotado" : "") + '">' +
         '<button type="button" class="prenda__boton" data-abrir="' + esc(p.id) + '">' +
         '<div class="prenda__foto">' + foto + "</div>" +
@@ -213,13 +219,26 @@
     aviso.textContent = "Precios por mayor a partir de " + T.mayoristaMinimo +
       " prendas surtidas en el mismo pedido. Si llevás menos, se cobra el precio por menor.";
   }
+  function cambiarModo(modo) {
+    estado.modo = modo;
+    guardar(CLAVE_MODO, estado.modo);
+    pintarModo(); pintarGrilla(); pintarPedido();
+  }
   $$("[data-modo]").forEach(function (b) {
+    b.addEventListener("click", function () { cambiarModo(b.dataset.modo); });
+  });
+  // Botones de las secciones que llevan al catálogo con un modo elegido
+  $$("[data-ver-modo]").forEach(function (b) {
     b.addEventListener("click", function () {
-      estado.modo = b.dataset.modo;
-      guardar(CLAVE_MODO, estado.modo);
-      pintarModo(); pintarGrilla(); pintarPedido();
+      cambiarModo(b.dataset.verModo);
+      elegirCategoria("todo");
+      irACatalogo();
     });
   });
+  function irACatalogo() {
+    var cat = $("#catalogo");
+    window.scrollTo({ top: window.scrollY + cat.getBoundingClientRect().top - barra.offsetHeight, behavior: sinMovimiento ? "auto" : "smooth" });
+  }
 
   /* ---------- Ficha de producto ---------- */
   var ficha = $("[data-ficha]");
@@ -247,7 +266,7 @@
     $("[data-ficha-foto]").innerHTML = p.imagen ? '<img src="' + esc(p.imagen) + '" alt="' + esc(p.nombre) + '">' : dibujo(p.categoria);
     $("[data-ficha-cat]").textContent = CATEGORIAS[p.categoria];
     $("[data-ficha-nombre]").textContent = p.nombre;
-    $("[data-ficha-precio]").innerHTML = gs(p.precio) + " por menor" +
+    $("[data-ficha-precio]").innerHTML = (p.antes ? "<s>" + gs(p.antes) + "</s> " : "") + gs(p.precio) + " por menor" +
       "<small>" + gs(p.precioMayorista) + " por mayor, desde " + T.mayoristaMinimo + " prendas surtidas</small>";
     opciones($("[data-ficha-talles]"), p.talles, "talle");
     opciones($("[data-ficha-colores]"), p.colores, "color");
@@ -370,7 +389,6 @@
   }
 
   /* ---------- Animaciones ---------- */
-  var sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Las prendas aparecen al entrar en pantalla, una tras otra
   var observador = ("IntersectionObserver" in window && !sinMovimiento) ? new IntersectionObserver(function (entradas) {
@@ -416,34 +434,6 @@
     tit.forEach(function (t) { io.observe(t); });
   })();
 
-  // Fotos de la portada: pila de vidrio que va rotando
-  (function pila() {
-    var cont = $("[data-pila]");
-    if (!cont) return;
-    var fotos = $$("img", cont);
-    var orden = fotos.map(function (_, i) { return i; });
-    function ubicar() { orden.forEach(function (idx, pos) { fotos[idx].dataset.pos = String(Math.min(pos, 3)); }); }
-    ubicar();
-    if (sinMovimiento || fotos.length < 2) return;
-    var pausa = false;
-    cont.parentNode.addEventListener("pointerenter", function () { pausa = true; });
-    cont.parentNode.addEventListener("pointerleave", function () { pausa = false; });
-    setInterval(function () {
-      if (pausa || document.hidden) return;
-      var frente = fotos[orden[0]];
-      frente.dataset.pos = "sale";
-      orden.push(orden.shift());
-      orden.forEach(function (idx, pos) { if (pos < orden.length - 1) fotos[idx].dataset.pos = String(Math.min(pos, 3)); });
-      // la que salió vuelve al fondo sin que se vea el viaje
-      setTimeout(function () {
-        frente.style.transition = "none";
-        frente.dataset.pos = "3";
-        void frente.offsetWidth;
-        frente.style.transition = "";
-      }, 1150);
-    }, 3600);
-  })();
-
   // Cursor de vidrio con estela roja, y botones que se acercan al mouse
   (function cursor() {
     var fino = window.matchMedia("(pointer: fine)").matches;
@@ -463,8 +453,8 @@
       var ult = puntos[puntos.length - 1];
       if (ult && Math.hypot(ult.x - mx, ult.y - my) > 140) puntos = [];
       puntos.push({ x: mx, y: my, t: performance.now() });
-      var el = e.target.closest ? e.target.closest(".prenda__boton, .rubro, a, button, [role=option], input, select, label") : null;
-      var esPrenda = el && (el.classList.contains("prenda__boton") || el.classList.contains("rubro"));
+      var el = e.target.closest ? e.target.closest(".prenda__boton, .rubro, .oferta__boton, .top__boton, a, button, [role=option], input, select, label") : null;
+      var esPrenda = el && /prenda__boton|rubro|oferta__boton|top__boton/.test(el.className);
       c.classList.toggle("ver", !!esPrenda);
       c.classList.toggle("sobre", !!el && !esPrenda);
       txt.textContent = esPrenda ? "Ver" : "";
@@ -490,7 +480,7 @@
     requestAnimationFrame(bucle);
 
     // Botones magnéticos
-    $$(".portada .boton, .barra__pedido").forEach(function (b) {
+    $$(".portada .boton, .barra__pedido, .mayor .boton").forEach(function (b) {
       b.addEventListener("pointermove", function (e) {
         var r = b.getBoundingClientRect();
         var dx = (e.clientX - (r.left + r.width / 2)) * 0.25;
@@ -561,62 +551,270 @@
     }
   });
 
-  /* ---------- Fondo de la portada: luz roja tramada ---------- */
+  /* ---------- Trama roja: la misma luz pixelada en la portada, el calor y el telón ---------- */
+  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  // Pinta en un canvas chico una intensidad 0..1 por celda, tramada en rojo.
+  function tramar(cv, escala, campo) {
+    var ctx = cv.getContext("2d");
+    var w, h, img;
+    function medir() {
+      w = Math.max(1, Math.ceil(cv.clientWidth / escala));
+      h = Math.max(1, Math.ceil(cv.clientHeight / escala));
+      cv.width = w; cv.height = h;
+      img = ctx.createImageData(w, h);
+    }
+    medir();
+    // se vuelve a medir si cambia el tamaño de su sección (por ejemplo, cuando cargan las fotos)
+    if ("ResizeObserver" in window) new ResizeObserver(medir).observe(cv); else addEventListener("resize", medir);
+    return function pintar(t) {
+      var d = img.data;
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          var v = campo(x / w, y / h, t, w, h);
+          var i = (y * w + x) * 4;
+          if (v > (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16) {
+            d[i] = 227; d[i + 1] = 51; d[i + 2] = 59; d[i + 3] = Math.min(255, 90 + v * 160);
+          } else d[i + 3] = 0;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    };
+  }
+  // Corre una animación solo mientras su elemento está en pantalla
+  function mientrasSeVea(el, cuadro) {
+    var visible = true, t0 = performance.now();
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }).observe(el);
+    function bucle(ahora) {
+      if (visible && !document.hidden) cuadro((ahora - t0) / 1000);
+      if (!sinMovimiento) requestAnimationFrame(bucle);
+    }
+    requestAnimationFrame(bucle);
+  }
+
+  // Portada: dos focos de luz, uno sigue al cursor
   (function fondo() {
     var cv = $("[data-fondo]");
     if (!cv || !cv.getContext) return;
-    var ctx = cv.getContext("2d");
-    var ESCALA = 4; // cada punto de la trama ocupa 4 px de pantalla
-    var bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-    var quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var w, h, img, t0 = performance.now(), visible = true;
-    var px = 0.72, py = 0.35, objX = null, objY = null; // foco que sigue al cursor
+    var px = 0.62, py = 0.4, objX = null, objY = null;
     cv.parentNode.addEventListener("pointermove", function (e) {
       var r = cv.getBoundingClientRect();
       objX = (e.clientX - r.left) / r.width; objY = (e.clientY - r.top) / r.height;
     });
     cv.parentNode.addEventListener("pointerleave", function () { objX = objY = null; });
+    var pintar = tramar(cv, 4, function (x, y, t, w, h) {
+      var asp = w / h;
+      var dxa = (x - px) * asp / 0.55, dya = (y - py) / 0.42;
+      var bx = 0.2 + 0.08 * Math.cos(t * 0.22), by = 0.85 + 0.06 * Math.sin(t * 0.31);
+      var dxb = (x - bx) * asp / 0.45, dyb = (y - by) / 0.3;
+      return Math.exp(-(dxa * dxa + dya * dya) * 1.5) * 0.8 + Math.exp(-(dxb * dxb + dyb * dyb) * 1.8) * 0.45 +
+        0.04 * Math.sin(x * w * 0.05 + t * 0.6) * Math.cos(y * h * 0.07 - t * 0.4);
+    });
+    mientrasSeVea(cv, function (t) {
+      px += ((objX === null ? 0.62 + 0.1 * Math.sin(t * 0.35) : objX) - px) * 0.06;
+      py += ((objY === null ? 0.4 + 0.1 * Math.cos(t * 0.27) : objY) - py) * 0.06;
+      pintar(t);
+    });
+  })();
 
-    function medir() {
-      w = Math.max(1, Math.ceil(cv.clientWidth / ESCALA));
-      h = Math.max(1, Math.ceil(cv.clientHeight / ESCALA));
-      cv.width = w; cv.height = h;
-      img = ctx.createImageData(w, h);
+  // Lo más candente: calor que sube desde abajo
+  (function calor() {
+    var cv = $("[data-calor]");
+    if (!cv) return;
+    var pintar = tramar(cv, 6, function (x, y, t) {
+      // lenguas de calor que suben y se mecen
+      var lenguas = 0.55 + 0.3 * Math.sin(x * 7 + Math.sin(y * 3 + t * 0.9) * 1.5) * Math.sin(y * 6 - t * 1.6) +
+        0.15 * Math.sin(x * 15 - t * 0.7);
+      return Math.pow(y, 2.4) * lenguas * 1.2;
+    });
+    mientrasSeVea(cv, pintar);
+  })();
+
+  /* ---------- Entrada: "Ver catálogo" cubre la pantalla de trama roja y la destapa en Ofertas ---------- */
+  (function telon() {
+    var cv = $("[data-telon]");
+    var fase = 0, dur = 0, t0 = 0, destino = null, pintar = null, kTelon = 0;
+    function irA(el) {
+      window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top, behavior: "auto" });
     }
     function cuadro(ahora) {
-      var t = (ahora - t0) / 1000;
-      var d = img.data;
-      // Dos focos de luz que se mueven despacio
-      var baseX = 0.38 + 0.08 * Math.sin(t * 0.35), baseY = 0.35 + 0.1 * Math.cos(t * 0.27);
-      px += ((objX === null ? baseX : objX) - px) * 0.06;
-      py += ((objY === null ? baseY : objY) - py) * 0.06;
-      var ax = w * px, ay = h * py;
-      var bx = w * (0.25 + 0.1 * Math.cos(t * 0.22)), by = h * (0.8 + 0.08 * Math.sin(t * 0.31));
-      var ra = Math.min(w, h * 2.2) * 0.42, rb = ra * 0.7;
-      for (var y = 0; y < h; y++) {
-        for (var x = 0; x < w; x++) {
-          var dxa = (x - ax) / ra, dya = (y - ay) / (ra * 0.6);
-          var dxb = (x - bx) / rb, dyb = (y - by) / (rb * 0.6);
-          var v = Math.exp(-(dxa * dxa + dya * dya) * 1.6) * 0.75 + Math.exp(-(dxb * dxb + dyb * dyb) * 1.8) * 0.45;
-          v += 0.04 * Math.sin(x * 0.05 + t * 0.6) * Math.cos(y * 0.07 - t * 0.4);
-          var umbral = (bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
-          var i = (y * w + x) * 4;
-          if (v > umbral) { d[i] = 227; d[i + 1] = 51; d[i + 2] = 59; d[i + 3] = Math.min(255, 90 + v * 140); }
-          else { d[i + 3] = 0; }
+      var k = Math.min(1, (ahora - t0) / dur);
+      pintar(k);
+      if (k < 1) return requestAnimationFrame(cuadro);
+      if (fase === 1) {
+        irA(destino); fase = 2; dur = 650; t0 = performance.now(); requestAnimationFrame(cuadro);
+      } else { fase = 0; cv.classList.remove("activo"); }
+    }
+    $$("[data-entrar]").forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        destino = document.querySelector(a.getAttribute("href"));
+        if (!destino) return;
+        e.preventDefault();
+        if (sinMovimiento || fase) { irA(destino); return; }
+        cv.classList.add("activo");
+        if (!pintar) {
+          // la trama baja como una cortina y después se va por abajo
+          var p0 = tramar(cv, 14, function (x, y) {
+            var frente = kTelon * 1.5 - y * 0.5;
+            return fase === 1 ? frente : 1 - frente;
+          });
+          pintar = function (k) { kTelon = k; p0(); };
         }
+        fase = 1; dur = 480; t0 = performance.now();
+        requestAnimationFrame(cuadro);
+      });
+    });
+  })();
+
+  /* ---------- Ofertas ---------- */
+  (function ofertas() {
+    var cont = $("[data-ofertas]");
+    var lista = PRODUCTOS.filter(function (p) { return p.antes && !p.agotado; });
+    if (!lista.length) { cont.closest("section").hidden = true; return; }
+    cont.innerHTML = lista.map(function (p, i) {
+      var desc = Math.round((1 - p.precio / p.antes) * 100);
+      return '<li class="oferta oferta--' + (i % 3) + '"><button type="button" class="oferta__boton" data-abrir="' + esc(p.id) + '">' +
+        '<span class="oferta__foto"><img src="' + esc(p.imagen) + '" alt="" loading="lazy"></span>' +
+        '<span class="oferta__sello" aria-hidden="true">−' + desc + "%</span>" +
+        '<span class="oferta__nombre">' + esc(p.nombre) + "</span>" +
+        '<span class="oferta__precios"><s>' + gs(p.antes) + "</s><strong>" + gs(p.precio) + "</strong></span>" +
+        '<span class="sr">' + desc + "% menos</span></button></li>";
+    }).join("");
+    cont.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-abrir]");
+      if (b) abrirFicha(b.dataset.abrir);
+    });
+  })();
+
+  /* ---------- Lo más candente ---------- */
+  (function candente() {
+    var cont = $("[data-candente]");
+    var lista = PRODUCTOS.filter(function (p) { return p.candente && p.imagen; })
+      .sort(function (a, b) { return a.candente - b.candente; }).slice(0, 5);
+    if (!lista.length) { cont.closest("section").hidden = true; return; }
+    cont.innerHTML = lista.map(function (p, i) {
+      return '<li class="top top--' + (i + 1) + '" data-velocidad="' + [0.06, -0.08, 0.12, -0.04, 0.1][i] + '">' +
+        '<button type="button" class="top__boton" data-abrir="' + esc(p.id) + '">' +
+        '<span class="top__puesto" aria-hidden="true">' + (i + 1) + "</span>" +
+        '<span class="top__foto"><img src="' + esc(p.imagen) + '" alt="" loading="lazy"></span>' +
+        '<span class="top__texto"><span class="sr">Puesto ' + (i + 1) + ": </span>" + esc(p.nombre) + "<small>" + gs(p.precio) + "</small></span>" +
+        "</button></li>";
+    }).join("");
+    cont.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-abrir]");
+      if (b) abrirFicha(b.dataset.abrir);
+    });
+  })();
+
+  /* ---------- Por mayor: ejemplo de precios y pila de seis prendas ---------- */
+  (function mayor() {
+    $$("[data-minimo]").forEach(function (el) { el.textContent = T.mayoristaMinimo; });
+    var ej = PRODUCTOS.filter(function (p) { return !p.agotado && p.imagen; }).slice(0, 3);
+    $("[data-ejemplo]").innerHTML = ej.map(function (p) {
+      return "<div><dt>" + esc(p.nombre) + "</dt><dd><s>" + gs(p.precio) + "</s> " + gs(p.precioMayorista) + "</dd></div>";
+    }).join("");
+    // fotos variadas: una por categoría
+    var vistas = {}, fotos = [];
+    PRODUCTOS.forEach(function (p) {
+      if (p.imagen && !p.agotado && !vistas[p.categoria]) { vistas[p.categoria] = 1; fotos.push(p.imagen); }
+    });
+    PRODUCTOS.forEach(function (p) { if (p.imagen && !p.agotado && fotos.indexOf(p.imagen) < 0) fotos.push(p.imagen); });
+    fotos = fotos.slice(0, T.mayoristaMinimo);
+    $("[data-pila-mayor]").innerHTML = fotos.map(function (f, i) {
+      return '<img src="' + esc(f) + '" alt="" loading="lazy" style="--i:' + i + '">';
+    }).join("");
+  })();
+
+  /* ---------- Movimiento atado al scroll ---------- */
+  (function scroll() {
+    var ofertas = $(".ofertas"), pista = $("[data-ofertas]"), barraOf = $(".ofertas__barra span");
+    var mayorSec = $(".mayor"), pilaImgs = $$("[data-pila-mayor] img"), cuenta = $("[data-cuenta]");
+    var tops = $$("[data-velocidad]");
+    var portada = $(".portada");
+    var ancho = window.matchMedia("(min-width: 761px)");
+    var n = pilaImgs.length;
+    // de dónde sale cada prenda antes de caer en la pila
+    var origen = pilaImgs.map(function (_, i) {
+      // entran desde la derecha, arriba o abajo, sin pasar por encima del texto
+      var lado = i % 2 ? 1 : -1;
+      return { x: 25 + (i * 37) % 25, y: lado * (55 + (i * 23) % 30), r: lado * (18 + (i * 29) % 25) };
+    });
+
+    function avance(sec) {
+      var r = sec.getBoundingClientRect();
+      var recorrido = r.height - innerHeight;
+      return recorrido > 0 ? Math.min(1, Math.max(0, -r.top / recorrido)) : 1;
+    }
+    function suave(k) { return 1 - Math.pow(1 - k, 3); }
+
+    function medir() {
+      // Ofertas: en PC la sección es tan alta como lo que tiene que correr la pista
+      if (ancho.matches && !sinMovimiento) {
+        var sobra = pista.scrollWidth - pista.clientWidth;
+        ofertas.style.height = (innerHeight + Math.max(0, sobra)) + "px";
+        ofertas.classList.add("ofertas--fija");
+      } else {
+        ofertas.style.height = "";
+        ofertas.classList.remove("ofertas--fija");
+        pista.style.transform = "";
       }
-      ctx.putImageData(img, 0, 0);
+      mayorSec.classList.toggle("mayor--fija", !sinMovimiento);
+      cuadro();
     }
-    function bucle(ahora) {
-      if (visible) cuadro(ahora);
-      if (!quieto) requestAnimationFrame(bucle);
+
+    function cuadro() {
+      pendiente = false;
+      var y = window.scrollY;
+      document.body.classList.toggle("en-portada", y < portada.offsetHeight - 80);
+
+      if (ofertas.classList.contains("ofertas--fija")) {
+        var po = avance(ofertas);
+        var sobra = pista.scrollWidth - pista.clientWidth;
+        pista.style.transform = "translate3d(" + (-po * sobra) + "px,0,0)";
+        barraOf.style.transform = "scaleX(" + po + ")";
+        ofertas.style.setProperty("--p", po.toFixed(3));
+      }
+
+      if (!sinMovimiento) {
+        // Por mayor: cada prenda cae en su tramo del recorrido
+        var pm = avance(mayorSec);
+        var llegaron = 0;
+        pilaImgs.forEach(function (img, i) {
+          var ini = i / (n + 1.5), fin = (i + 1) / (n + 1.5);
+          var k = Math.min(1, Math.max(0, (pm - ini) / (fin - ini)));
+          if (k >= 1) llegaron++;
+          var e = suave(k), o = origen[i];
+          var finR = (i - (n - 1) / 2) * 3.2;
+          img.style.transform = "translate(" + ((1 - e) * o.x) + "vw," + ((1 - e) * o.y + -i * 0.4) + "vh) rotate(" + ((1 - e) * o.r + finR) + "deg)";
+          img.style.opacity = k > 0 ? 1 : 0;
+        });
+        cuenta.textContent = llegaron;
+        mayorSec.classList.toggle("mayor--completa", llegaron >= n);
+
+        // Lo más candente: cada foto sube a su propio ritmo
+        var mitad = innerHeight / 2;
+        tops.forEach(function (el) {
+          var r = el.getBoundingClientRect();
+          if (r.bottom < -200 || r.top > innerHeight + 200) return;
+          el.style.setProperty("--y", ((r.top + r.height / 2 - mitad) * Number(el.dataset.velocidad)).toFixed(1) + "px");
+        });
+      }
     }
+    var pendiente = false;
+    addEventListener("scroll", function () { if (!pendiente) { pendiente = true; requestAnimationFrame(cuadro); } }, { passive: true });
+    addEventListener("resize", medir);
+    addEventListener("load", medir);
+    if (sinMovimiento) { cuenta.textContent = n; mayorSec.classList.add("mayor--completa"); }
     medir();
-    window.addEventListener("resize", function () { medir(); if (quieto) cuadro(performance.now()); });
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }).observe(cv);
-    }
-    requestAnimationFrame(bucle);
+  })();
+
+  // Las fichas de "Cómo comprar" y el mosaico se destapan al entrar en pantalla
+  (function destapar() {
+    var els = $$(".rubro, .como__pasos li, .top");
+    if (!("IntersectionObserver" in window) || sinMovimiento) { els.forEach(function (el) { el.classList.add("visible"); }); return; }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -12% 0px" });
+    els.forEach(function (el) { io.observe(el); });
   })();
 
   pintarModo();

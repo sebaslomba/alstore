@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es-PY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Panel | AL Store</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#171717">
+  <link rel="icon" href="/img/logo-al-store.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700..900&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <!-- Entrada -->
+  <main class="entrada" data-vista="login" hidden>
+    <form class="entrada__caja" data-form-login>
+      <img src="/img/logo-al-store-claro.png" alt="AL Store" width="160" height="85">
+      <h1>Panel de la tienda</h1>
+      <p>Productos, stock y pedidos.</p>
+      <label class="campo">
+        <span>Contraseña</span>
+        <input type="password" name="clave" autocomplete="current-password" required autofocus>
+      </label>
+      <p class="error" data-login-error role="alert"></p>
+      <button class="boton boton--rojo boton--ancho">Entrar</button>
+    </form>
+  </main>
+
+  <div class="app" data-vista="app" hidden>
+    <header class="cab">
+      <a class="cab__logo" href="/" title="Ver la tienda">
+        <img src="/img/logo-al-store-claro.png" alt="AL Store" width="96" height="51">
+      </a>
+      <nav class="pestanas" role="tablist" aria-label="Secciones del panel">
+        <button role="tab" data-ir="productos" aria-selected="true">Productos</button>
+        <button role="tab" data-ir="pedidos" aria-selected="false">Pedidos <span class="burbuja" data-burbuja hidden></span></button>
+        <button role="tab" data-ir="ajustes" aria-selected="false">Ajustes</button>
+      </nav>
+      <div class="cab__acciones">
+        <a class="boton boton--fantasma boton--chico" href="/" target="_blank" rel="noopener">Ver tienda</a>
+        <button class="boton boton--fantasma boton--chico" data-salir>Salir</button>
+      </div>
+    </header>
+
+    <!-- Productos -->
+    <section class="seccion" data-seccion="productos">
+      <div class="seccion__cab">
+        <div>
+          <h1>Productos</h1>
+          <p class="resumen" data-resumen-productos></p>
+        </div>
+        <button class="boton boton--rojo" data-nuevo-producto>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Nuevo producto
+        </button>
+      </div>
+
+      <div class="vacio-catalogo" data-sin-catalogo hidden>
+        <h2>Todavía no hay productos en el panel</h2>
+        <p>Podés empezar con las prendas que ya se ven en la web y editarlas desde acá.</p>
+        <button class="boton boton--rojo" data-importar>Cargar los productos de la web</button>
+      </div>
+
+      <div class="filtros" data-filtros-productos>
+        <label class="buscar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+          <input type="search" placeholder="Buscar por nombre o código" data-buscar-producto aria-label="Buscar producto">
+        </label>
+        <select data-filtro-categoria aria-label="Categoría"></select>
+        <div class="chips" role="group" aria-label="Filtrar por stock" data-filtro-stock>
+          <button aria-pressed="true" data-valor="todos">Todos</button>
+          <button aria-pressed="false" data-valor="poco">Poco stock</button>
+          <button aria-pressed="false" data-valor="agotados">Agotados</button>
+          <button aria-pressed="false" data-valor="ocultos">Ocultos</button>
+        </div>
+      </div>
+
+      <ul class="productos" data-lista-productos></ul>
+      <p class="nada" data-nada-productos hidden>No hay productos con ese filtro.</p>
+    </section>
+
+    <!-- Pedidos -->
+    <section class="seccion" data-seccion="pedidos" hidden>
+      <div class="seccion__cab">
+        <div>
+          <h1>Pedidos</h1>
+          <p class="resumen">Llegan desde la web cuando el cliente toca "Enviar por WhatsApp". El código aparece en el mensaje.</p>
+        </div>
+        <button class="boton boton--fantasma" data-recargar-pedidos>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg> Actualizar
+        </button>
+      </div>
+
+      <div class="tarjetas-resumen" data-resumen-pedidos></div>
+
+      <div class="filtros">
+        <label class="buscar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+          <input type="search" placeholder="Buscar por código o cliente" data-buscar-pedido aria-label="Buscar pedido">
+        </label>
+        <div class="chips" role="group" aria-label="Filtrar por estado" data-filtro-estado></div>
+      </div>
+
+      <ul class="pedidos" data-lista-pedidos></ul>
+      <p class="nada" data-nada-pedidos hidden>No hay pedidos con ese filtro.</p>
+    </section>
+
+    <!-- Ajustes -->
+    <section class="seccion seccion--angosta" data-seccion="ajustes" hidden>
+      <div class="seccion__cab"><h1>Ajustes</h1></div>
+
+      <form class="bloque" data-form-ajustes>
+        <h2>Venta por mayor</h2>
+        <label class="campo campo--corto">
+          <span>Mínimo de prendas surtidas para el precio por mayor</span>
+          <input type="number" name="mayoristaMinimo" min="1" max="999" required>
+        </label>
+        <button class="boton boton--rojo">Guardar</button>
+      </form>
+
+      <div class="bloque">
+        <h2>Categorías</h2>
+        <p class="ayuda">Así se agrupan las prendas en la web. Una categoría con productos no se puede borrar.</p>
+        <ul class="categorias" data-lista-categorias></ul>
+        <form class="fila-agregar" data-form-categoria>
+          <input name="nombre" placeholder="Nueva categoría, ej.: Accesorios" aria-label="Nueva categoría" required maxlength="60">
+          <button class="boton boton--fantasma">Agregar</button>
+        </form>
+      </div>
+
+      <div class="bloque">
+        <h2>Contraseña del panel</h2>
+        <p class="ayuda">Se cambia en Vercel, en la variable <code>ADMIN_PASSWORD</code> del proyecto. Después de cambiarla hay que volver a publicar.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Editor de producto -->
+  <dialog class="editor" data-editor aria-labelledby="editor-titulo">
+    <form data-form-producto novalidate>
+      <header class="editor__cab">
+        <h2 id="editor-titulo" data-editor-titulo>Producto</h2>
+        <button type="button" class="x" data-cerrar-editor aria-label="Cerrar">×</button>
+      </header>
+
+      <div class="editor__cuerpo">
+        <div class="editor__foto">
+          <div class="foto" data-foto-vista></div>
+          <div class="editor__foto-acciones">
+            <label class="boton boton--fantasma boton--chico">
+              <input type="file" accept="image/*" data-foto-archivo hidden>
+              <span data-foto-texto>Subir foto</span>
+            </label>
+            <button type="button" class="boton boton--texto boton--chico" data-quitar-foto>Quitar</button>
+          </div>
+        </div>
+
+        <div class="editor__datos">
+          <label class="campo">
+            <span>Nombre</span>
+            <input name="nombre" required maxlength="120" placeholder="Ej.: Remera oversize">
+          </label>
+          <div class="fila">
+            <label class="campo">
+              <span>Código</span>
+              <input name="id" required maxlength="40" placeholder="REM-001" autocapitalize="characters">
+            </label>
+            <label class="campo">
+              <span>Categoría</span>
+              <select name="categoria" data-editor-categorias></select>
+            </label>
+          </div>
+          <div class="fila">
+            <label class="campo">
+              <span>Precio por menor</span>
+              <div class="moneda"><em>Gs.</em><input name="precio" inputmode="numeric" required data-gs></div>
+            </label>
+            <label class="campo">
+              <span>Precio por mayor</span>
+              <div class="moneda"><em>Gs.</em><input name="precioMayorista" inputmode="numeric" data-gs></div>
+            </label>
+          </div>
+
+          <fieldset class="grupo">
+            <legend>Talles y stock</legend>
+            <label class="interruptor">
+              <input type="checkbox" name="controlStock" data-control-stock>
+              <span>Llevar el stock de cada talle</span>
+            </label>
+            <ul class="talles" data-talles></ul>
+            <div class="fila-agregar">
+              <input placeholder="Agregar talle" data-nuevo-talle aria-label="Agregar talle" maxlength="12">
+              <button type="button" class="boton boton--fantasma boton--chico" data-agregar-talle>Agregar</button>
+            </div>
+            <div class="atajos">
+              <span>Atajos:</span>
+              <button type="button" data-atajo="S,M,L,XL,XXL">S a XXL</button>
+              <button type="button" data-atajo="38,40,42,44,46">38 a 46</button>
+              <button type="button" data-atajo="Único">Talle único</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="grupo">
+            <legend>Colores</legend>
+            <ul class="etiquetas" data-colores></ul>
+            <div class="fila-agregar">
+              <input placeholder="Agregar color y Enter" data-nuevo-color aria-label="Agregar color" maxlength="40">
+              <button type="button" class="boton boton--fantasma boton--chico" data-agregar-color>Agregar</button>
+            </div>
+          </fieldset>
+
+          <label class="campo">
+            <span>Descripción <small>(opcional)</small></span>
+            <textarea name="descripcion" rows="2" maxlength="600" placeholder="Tela, calce, cuidados…"></textarea>
+          </label>
+
+          <div class="checks">
+            <label class="interruptor"><input type="checkbox" name="nuevo"><span>Marcar como nuevo ingreso</span></label>
+            <label class="interruptor"><input type="checkbox" name="visible"><span>Visible en la web</span></label>
+          </div>
+        </div>
+      </div>
+
+      <p class="error" data-editor-error role="alert"></p>
+      <footer class="editor__pie">
+        <button type="button" class="boton boton--texto boton--peligro" data-eliminar>Eliminar</button>
+        <span class="espacio"></span>
+        <button type="button" class="boton boton--fantasma" data-cerrar-editor>Cancelar</button>
+        <button class="boton boton--rojo" data-guardar>Guardar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="aviso" data-aviso role="status" aria-live="polite"></div>
+
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

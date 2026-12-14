@@ -225,9 +225,13 @@
   var ficha = $("[data-ficha]");
   var sel = { id: null, talle: null, color: null, cant: 1 };
 
-  function opciones(cont, valores, clave) {
+  // "agotados": opciones que se muestran tachadas y no se pueden elegir (talles sin stock en el panel).
+  function opciones(cont, valores, clave, agotados) {
+    agotados = agotados || [];
     cont.innerHTML = valores.map(function (v) {
-      return '<button type="button" aria-pressed="false" data-valor="' + esc(v) + '">' + esc(v) + "</button>";
+      var sin = agotados.indexOf(v) !== -1;
+      return '<button type="button" aria-pressed="false" data-valor="' + esc(v) + '"' +
+        (sin ? ' disabled class="sin-stock" title="Agotado"' : "") + ">" + esc(v) + "</button>";
     }).join("");
     cont.onclick = function (e) {
       var b = e.target.closest("[data-valor]");
@@ -237,7 +241,7 @@
       $("[data-ficha-error]").textContent = "";
     };
     // Si hay una sola opción, queda elegida.
-    if (valores.length === 1) { sel[clave] = valores[0]; cont.firstChild.setAttribute("aria-pressed", "true"); }
+    if (valores.length === 1 && !agotados.length) { sel[clave] = valores[0]; cont.firstChild.setAttribute("aria-pressed", "true"); }
   }
 
   function abrirFicha(id) {
@@ -249,7 +253,7 @@
     $("[data-ficha-nombre]").textContent = p.nombre;
     $("[data-ficha-precio]").innerHTML = gs(p.precio) + " por menor" +
       "<small>" + gs(p.precioMayorista) + " por mayor, desde " + T.mayoristaMinimo + " prendas surtidas</small>";
-    opciones($("[data-ficha-talles]"), p.talles, "talle");
+    opciones($("[data-ficha-talles]"), p.talles, "talle", p.tallesAgotados);
     opciones($("[data-ficha-colores]"), p.colores, "color");
     $("[data-ficha-cant]").textContent = "1";
     $("[data-ficha-error]").textContent = p.agotado ? "Sin stock por ahora. Consultanos por WhatsApp cuándo vuelve." : "";
@@ -350,7 +354,9 @@
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var datos = new FormData(form);
-    var lineas = ["Hola AL Store, quiero hacer este pedido:", ""];
+    // Con el panel conectado, el pedido queda registrado con un código que también va en el mensaje.
+    var codigo = window.ALSTORE && window.ALSTORE.conectado ? window.ALSTORE.nuevoCodigo() : "";
+    var lineas = ["Hola AL Store, quiero hacer este pedido" + (codigo ? " (" + codigo + ")" : "") + ":", ""];
     estado.pedido.forEach(function (i) {
       var p = porId(i.id);
       lineas.push("• " + i.cant + " x " + p.nombre + " (" + p.id + "), talle " + i.talle + ", " + i.color + ": " + gs(precioPedido(p) * i.cant));
@@ -358,6 +364,14 @@
     lineas.push("", "Total: " + $("[data-pedido-total]").textContent + " (" + (aplicaMayorista() ? "por mayor" : "por menor") + ")");
     lineas.push("Nombre: " + datos.get("nombre"));
     lineas.push(datos.get("entrega") === "envio" ? "Envío a: " + datos.get("direccion") : "Retiro en sucursal " + datos.get("sucursal"));
+    if (codigo) {
+      window.ALSTORE.registrarPedido({
+        codigo: codigo,
+        modo: estado.modo,
+        items: estado.pedido,
+        cliente: { nombre: datos.get("nombre"), entrega: datos.get("entrega"), sucursal: datos.get("sucursal"), direccion: datos.get("direccion") },
+      });
+    }
     window.open(linkWhatsApp(lineas.join("\n"), estado.modo === "mayorista"), "_blank", "noopener");
   });
 

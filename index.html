@@ -13,14 +13,16 @@
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
-  <header class="barra">
+  <header class="barra" data-barra>
     <a class="barra__logo" href="#inicio" aria-label="AL Store, inicio">
       <img src="img/logo-al-store-claro.png" alt="AL Store" width="254" height="135">
     </a>
     <nav class="barra__nav" aria-label="Secciones">
+      <a href="#ofertas">Ofertas</a>
+      <a href="#candente">Lo más pedido</a>
+      <a href="#por-mayor">Por mayor</a>
       <a href="#sucursales">Sucursales</a>
-      <a class="barra__catalogo" href="#catalogo">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 5.5 5.5 10 7 9.5V20h10V9.5l1.5.5L20 5.5 16 3a4 4 0 0 1-8 0Z"/></svg>
+      <a class="barra__catalogo" href="#catalogo" data-ir-catalogo>
         <span>Catálogo</span>
         <svg class="barra__flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
@@ -35,42 +37,74 @@
   </header>
 
   <main id="inicio">
-    <section class="portada">
+    <!-- Portada: solo la portada y un botón -->
+    <section class="portada" aria-labelledby="portada-titulo">
       <canvas class="portada__fondo" data-fondo aria-hidden="true"></canvas>
-      <h1 class="portada__titulo" aria-label="Ropa de hombre por mayor y por menor" data-titulo>
-        <span class="linea"><span data-texto="Ropa de hombre">Ropa de hombre</span></span>
-        <span class="linea"><span data-texto="por mayor">por mayor</span></span>
-        <span class="linea"><span data-texto="y por menor">y por menor</span></span>
-      </h1>
-      <div class="portada__fotos" aria-hidden="true" data-pila>
-        <img class="portada__foto" src="img/productos/buzos-capucha.jpg" alt="" width="512" height="640">
-        <img class="portada__foto" src="img/productos/polos-logo.jpg" alt="" width="512" height="640">
-        <img class="portada__foto" src="img/productos/remeras-albirroja.jpg" alt="" width="512" height="640">
-        <img class="portada__foto" src="img/productos/shorts-colores.jpg" alt="" width="512" height="640">
-        <img class="portada__foto" src="img/productos/remeras-colores.jpg" alt="" width="512" height="640">
+      <div class="portada__centro">
+        <h1 id="portada-titulo" class="portada__titulo" aria-label="Ropa de hombre por mayor y por menor" data-titulo>
+          <span class="linea"><span data-texto="Ropa de hombre">Ropa de hombre</span></span>
+          <span class="linea linea--foto"><span data-texto="por mayor">por mayor</span></span>
+          <span class="linea"><span data-texto="y por menor">y por menor</span></span>
+        </h1>
+        <a class="boton boton--rojo boton--grande portada__boton" href="#ofertas" data-entrar>
+          Ver catálogo
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+        </a>
       </div>
-      <div class="portada__lado">
-        <ul class="portada__datos">
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><div><strong>Envíos a todo el país</strong><span>Transportadora o delivery</span></div></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><div><strong>Tres sucursales</strong><span>Villa Elisa, FDO y Luque</span></div></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12Z"/><circle cx="7.5" cy="8" r="1.5"/></svg><div><strong>Precios mayoristas</strong><span data-texto-mayorista>Desde 6 prendas surtidas</span></div></li>
-        </ul>
-        <div class="portada__acciones">
-          <a class="boton boton--rojo" href="#catalogo">Ver catálogo</a>
-          <a class="boton boton--linea" data-whatsapp-general href="#" target="_blank" rel="noopener">Escribinos por WhatsApp</a>
-          <a class="enlace-mayorista" data-whatsapp-mayorista href="#" target="_blank" rel="noopener">¿Comprás por mayor? Escribí al WhatsApp mayorista</a>
+      <p class="portada__pie">Villa Elisa, Fernando de la Mora y Luque. Envíos a todo el país.</p>
+    </section>
+
+    <!-- Ofertas: la pista corre de costado mientras bajás -->
+    <section class="ofertas" id="ofertas" aria-labelledby="ofertas-titulo" data-pin>
+      <div class="ofertas__fijo">
+        <div class="ofertas__cabeza">
+          <h2 id="ofertas-titulo" class="titulo-seccion titulo-seccion--hueco"><span class="linea"><span>Ofertas</span></span></h2>
+          <p>Precios rebajados mientras haya stock. Tocá una prenda para elegir talle y color.</p>
         </div>
+        <ul class="ofertas__pista" data-ofertas></ul>
+        <div class="ofertas__barra" aria-hidden="true"><span></span></div>
       </div>
     </section>
 
-    <section class="rubros" aria-labelledby="rubros-titulo">
-      <h2 id="rubros-titulo" class="rubros__titulo">Comprá por categoría</h2>
-      <div class="rubros__lista" data-rubros></div>
+    <!-- Lo más candente: ranking con fotos a distintas alturas -->
+    <section class="candente" id="candente" aria-labelledby="candente-titulo">
+      <div class="candente__cabeza">
+        <h2 id="candente-titulo" class="titulo-seccion"><span class="linea"><span>Lo más</span></span><span class="linea"><span>candente</span></span></h2>
+        <p>Lo que más nos piden esta semana por WhatsApp y en las sucursales.</p>
+      </div>
+      <canvas class="candente__calor" data-calor aria-hidden="true"></canvas>
+      <ol class="candente__lista" data-candente></ol>
+    </section>
+
+    <!-- Por mayor: seis prendas que se apilan al bajar -->
+    <section class="mayor" id="por-mayor" aria-labelledby="mayor-titulo" data-pin>
+      <div class="mayor__fijo">
+        <div class="mayor__texto">
+          <h2 id="mayor-titulo" class="titulo-seccion"><span class="linea"><span>Por mayor</span></span></h2>
+          <p class="mayor__cuenta"><strong data-cuenta>0</strong> <span>de <span data-minimo>6</span> prendas surtidas</span></p>
+          <p class="mayor__bajada">Juntá <span data-minimo>6</span> prendas, mezclando modelos, talles y colores, y todo el pedido pasa a precio mayorista. Ideal para revender.</p>
+          <dl class="mayor__ejemplo" data-ejemplo></dl>
+          <div class="mayor__acciones">
+            <button type="button" class="boton boton--rojo" data-ver-modo="mayorista">Ver precios por mayor</button>
+            <a class="boton boton--linea" data-whatsapp-mayorista href="#" target="_blank" rel="noopener">WhatsApp mayorista</a>
+          </div>
+        </div>
+        <div class="mayor__pila" data-pila-mayor aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- Por menor: categorías en mosaico -->
+    <section class="menor" id="por-menor" aria-labelledby="menor-titulo">
+      <div class="menor__cabeza">
+        <h2 id="menor-titulo" class="titulo-seccion"><span class="linea"><span>Por menor</span></span></h2>
+        <p>Llevás desde una sola prenda. Elegí por dónde empezar.</p>
+      </div>
+      <div class="menor__mosaico" data-rubros></div>
     </section>
 
     <section class="catalogo" id="catalogo" aria-labelledby="catalogo-titulo">
       <div class="catalogo__cabeza">
-        <h2 id="catalogo-titulo" class="titulo-seccion"><span class="linea"><span>Catálogo</span></span></h2>
+        <h2 id="catalogo-titulo" class="titulo-seccion"><span class="linea"><span>Todo el catálogo</span></span></h2>
         <div class="catalogo__herramientas">
           <label class="buscador">
             <span class="sr">Buscar prendas</span>
@@ -93,23 +127,11 @@
 
     <section class="como" id="como-comprar" aria-labelledby="como-titulo">
       <h2 id="como-titulo" class="titulo-seccion"><span class="linea"><span>Cómo comprar</span></span></h2>
-      <ol class="como__pasos">
-        <li><span class="como__num">1</span><h3>Elegí tus prendas</h3><p>Mirá el catálogo, tocá una prenda y elegí talle, color y cantidad.</p></li>
-        <li><span class="como__num">2</span><h3>Armá tu pedido</h3><p>Todo lo que agregás queda en “Mi pedido”. Podés sumar, quitar o cambiar cuando quieras.</p></li>
-        <li><span class="como__num">3</span><h3>Mandalo por WhatsApp</h3><p>Te llega armado a nuestro WhatsApp y coordinamos pago y envío, o lo retirás en una sucursal.</p></li>
+      <ol class="como__pasos" data-pasos>
+        <li><span class="como__num">1</span><h3>Elegí tus prendas</h3><p>Tocá una prenda y elegí talle, color y cantidad.</p></li>
+        <li><span class="como__num">2</span><h3>Armá tu pedido</h3><p>Todo queda en “Mi pedido”. Sumás, quitás o cambiás cuando quieras.</p></li>
+        <li><span class="como__num">3</span><h3>Mandalo por WhatsApp</h3><p>Te llega armado y coordinamos pago y envío, o lo retirás en una sucursal.</p></li>
       </ol>
-      <div class="como__modos">
-        <div class="como__modo">
-          <h3>Por menor</h3>
-          <p>Llevás desde una prenda, al precio de lista. Envíos a todo el país.</p>
-          <a class="boton boton--linea" data-whatsapp-general href="#" target="_blank" rel="noopener">Consultar por WhatsApp</a>
-        </div>
-        <div class="como__modo como__modo--mayor">
-          <h3>Por mayor</h3>
-          <p><span data-texto-mayorista>Desde 6 prendas surtidas</span>, con precio mayorista. Ideal para revender.</p>
-          <a class="boton boton--rojo" data-whatsapp-mayorista href="#" target="_blank" rel="noopener">WhatsApp mayorista</a>
-        </div>
-      </div>
     </section>
 
     <section class="sucursales" id="sucursales" aria-labelledby="sucursales-titulo">
@@ -125,6 +147,8 @@
       </div>
     </section>
   </main>
+
+  <canvas class="telon" data-telon aria-hidden="true"></canvas>
 
   <a class="wa-flotante" data-whatsapp-general href="#" target="_blank" rel="noopener" aria-label="Escribinos por WhatsApp">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>

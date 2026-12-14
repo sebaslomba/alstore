@@ -1,0 +1,292 @@
+(function () {
+  "use strict";
+
+  var T = window.TIENDA;
+  var PRODUCTOS = window.PRODUCTOS;
+  var CATEGORIAS = window.CATEGORIAS;
+  var CLAVE_PEDIDO = "alstore-pedido";
+  var CLAVE_MODO = "alstore-modo";
+
+  // Dibujos de línea que se muestran mientras no haya foto del producto.
+  var DIBUJOS = {
+    remeras: '<path d="M38 18 22 26 12 46l14 7 6-10v59h56V43l6 10 14-7-10-20-16-8c-3 7-11 12-22 12S41 25 38 18Z"/>',
+    camisas: '<path d="M40 16 22 24 12 46l14 6 6-10v60h56V42l6 10 14-6-10-22-18-8-8 10h-24Z"/><path d="M48 26 60 40l12-14M60 40v62"/><circle cx="64" cy="52" r="1.5"/><circle cx="64" cy="66" r="1.5"/><circle cx="64" cy="80" r="1.5"/>',
+    pantalones: '<path d="M34 14h52l6 90H70L60 46l-10 58H28Z"/><path d="M34 24h52M44 24v10M76 24v10"/>',
+    bermudas: '<path d="M30 30h60l6 48H68l-8-24-8 24H24Z"/><path d="M30 40h60"/>',
+    abrigos: '<path d="M42 14c4 8 10 12 18 12s14-4 18-12l16 8 12 50-14 4-6-26v56H34V50l-6 26-14-4 12-50Z"/><path d="M60 26v76M46 72h10M64 72h10"/>',
+    gorras: '<path d="M26 74c0-22 15-38 34-38s34 16 34 38Z"/><path d="M60 36v38M26 74c-6 0-12 2-12 6s34 6 46 0"/><circle cx="60" cy="34" r="3"/>',
+  };
+
+  function dibujo(cat) {
+    return '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' +
+      (DIBUJOS[cat] || DIBUJOS.remeras) + "</svg>";
+  }
+
+  function gs(n) {
+    return "Gs. " + Math.round(n).toLocaleString("es-PY").replace(/,/g, ".");
+  }
+
+  function $(sel, ctx) { return (ctx || document).querySelector(sel); }
+  function $$(sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function linkWhatsApp(texto) {
+    return "https://wa.me/" + T.whatsapp + (texto ? "?text=" + encodeURIComponent(texto) : "");
+  }
+  function leer(clave, def) {
+    try { var v = localStorage.getItem(clave); return v ? JSON.parse(v) : def; } catch (e) { return def; }
+  }
+  function guardar(clave, v) {
+    try { localStorage.setItem(clave, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ }
+  }
+
+  var estado = {
+    categoria: "todo",
+    busqueda: "",
+    modo: leer(CLAVE_MODO, "minorista"),
+    pedido: leer(CLAVE_PEDIDO, []),
+  };
+
+  function precio(p) { return estado.modo === "mayorista" ? p.precioMayorista : p.precio; }
+  function porId(id) { return PRODUCTOS.find(function (p) { return p.id === id; }); }
+
+  /* ---------- Datos fijos de la tienda ---------- */
+  $$("[data-whatsapp-general]").forEach(function (a) {
+    a.href = linkWhatsApp("Hola AL Store, quería hacer una consulta.");
+  });
+  $$("[data-link-instagram]").forEach(function (a) { a.href = T.instagram; });
+  $$("[data-link-linktree]").forEach(function (a) { a.href = T.linktree; });
+  $$("[data-texto-mayorista]").forEach(function (el) {
+    el.textContent = "desde " + T.mayoristaMinimo + " prendas surtidas";
+  });
+
+  $("[data-sucursales]").innerHTML = T.sucursales.map(function (s) {
+    return '<li class="sucursal"><h3>' + esc(s.nombre) + "</h3><p>" + esc(s.direccion) +
+      '</p><a href="' + esc(s.mapa) + '" target="_blank" rel="noopener">Cómo llegar</a></li>';
+  }).join("");
+  $("[data-horario]").innerHTML = T.horario.map(function (h) {
+    return "<dt>" + esc(h.dias) + "</dt><dd>" + esc(h.horas) + "</dd>";
+  }).join("");
+  $("[data-select-sucursal]").innerHTML = T.sucursales.map(function (s) {
+    return "<option>" + esc(s.nombre) + "</option>";
+  }).join("");
+
+  /* ---------- Catálogo ---------- */
+  var contCats = $("[data-categorias]");
+  var cats = [["todo", "Todo"]].concat(Object.keys(CATEGORIAS).map(function (k) { return [k, CATEGORIAS[k]]; }));
+  contCats.innerHTML = cats.map(function (c) {
+    return '<button type="button" role="tab" data-cat="' + c[0] + '" aria-selected="' + (c[0] === "todo") + '">' + esc(c[1]) + "</button>";
+  }).join("");
+  contCats.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-cat]");
+    if (!b) return;
+    estado.categoria = b.dataset.cat;
+    $$("[data-cat]", contCats).forEach(function (x) { x.setAttribute("aria-selected", x === b); });
+    pintarGrilla();
+  });
+
+  $("[data-buscador]").addEventListener("input", function (e) {
+    estado.busqueda = e.target.value.trim().toLowerCase();
+    pintarGrilla();
+  });
+
+  function normal(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+
+  function pintarGrilla() {
+    var q = normal(estado.busqueda);
+    var lista = PRODUCTOS.filter(function (p) {
+      if (estado.categoria !== "todo" && p.categoria !== estado.categoria) return false;
+      if (!q) return true;
+      return normal(p.nombre + " " + CATEGORIAS[p.categoria] + " " + p.colores.join(" ")).indexOf(q) !== -1;
+    });
+    $("[data-grilla]").innerHTML = lista.map(function (p) {
+      var foto = p.imagen ? '<img src="' + esc(p.imagen) + '" alt="" loading="lazy">' : dibujo(p.categoria);
+      var marca = p.agotado ? '<span class="prenda__marca prenda__marca--agotado">Agotado</span>'
+        : p.nuevo ? '<span class="prenda__marca">Nuevo ingreso</span>' : "";
+      var extra = estado.modo === "mayorista" ? "<small>por mayor</small>" : "";
+      return '<li class="prenda' + (p.agotado ? " prenda--agotado" : "") + '">' +
+        '<button type="button" class="prenda__boton" data-abrir="' + esc(p.id) + '">' +
+        '<div class="prenda__foto">' + foto + "</div>" +
+        '<p class="prenda__nombre">' + esc(p.nombre) + "</p>" +
+        '<p class="prenda__precio" style="margin:0">' + gs(precio(p)) + extra + "</p>" +
+        "</button>" + marca + "</li>";
+    }).join("");
+    $("[data-vacio]").hidden = lista.length > 0;
+  }
+
+  $("[data-grilla]").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-abrir]");
+    if (b) abrirFicha(b.dataset.abrir);
+  });
+
+  /* ---------- Por menor / por mayor ---------- */
+  function pintarModo() {
+    $$("[data-modo]").forEach(function (b) { b.setAttribute("aria-checked", b.dataset.modo === estado.modo); });
+    var aviso = $("[data-aviso-mayorista]");
+    aviso.hidden = estado.modo !== "mayorista";
+    aviso.textContent = "Precios por mayor a partir de " + T.mayoristaMinimo +
+      " prendas surtidas en el mismo pedido. Si llevás menos, se cobra el precio por menor.";
+  }
+  $$("[data-modo]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      estado.modo = b.dataset.modo;
+      guardar(CLAVE_MODO, estado.modo);
+      pintarModo(); pintarGrilla(); pintarPedido();
+    });
+  });
+
+  /* ---------- Ficha de producto ---------- */
+  var ficha = $("[data-ficha]");
+  var sel = { id: null, talle: null, color: null, cant: 1 };
+
+  function opciones(cont, valores, clave) {
+    cont.innerHTML = valores.map(function (v) {
+      return '<button type="button" aria-pressed="false" data-valor="' + esc(v) + '">' + esc(v) + "</button>";
+    }).join("");
+    cont.onclick = function (e) {
+      var b = e.target.closest("[data-valor]");
+      if (!b) return;
+      sel[clave] = b.dataset.valor;
+      $$("[data-valor]", cont).forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+      $("[data-ficha-error]").textContent = "";
+    };
+    // Si hay una sola opción, queda elegida.
+    if (valores.length === 1) { sel[clave] = valores[0]; cont.firstChild.setAttribute("aria-pressed", "true"); }
+  }
+
+  function abrirFicha(id) {
+    var p = porId(id);
+    if (!p) return;
+    sel = { id: id, talle: null, color: null, cant: 1 };
+    $("[data-ficha-foto]").innerHTML = p.imagen ? '<img src="' + esc(p.imagen) + '" alt="' + esc(p.nombre) + '">' : dibujo(p.categoria);
+    $("[data-ficha-cat]").textContent = CATEGORIAS[p.categoria];
+    $("[data-ficha-nombre]").textContent = p.nombre;
+    $("[data-ficha-precio]").innerHTML = gs(p.precio) + " por menor" +
+      "<small>" + gs(p.precioMayorista) + " por mayor, desde " + T.mayoristaMinimo + " prendas surtidas</small>";
+    opciones($("[data-ficha-talles]"), p.talles, "talle");
+    opciones($("[data-ficha-colores]"), p.colores, "color");
+    $("[data-ficha-cant]").textContent = "1";
+    $("[data-ficha-error]").textContent = p.agotado ? "Sin stock por ahora. Consultanos por WhatsApp cuándo vuelve." : "";
+    $("[data-agregar]").disabled = !!p.agotado;
+    ficha.showModal();
+  }
+
+  $$("[data-cant]", ficha).forEach(function (b) {
+    b.addEventListener("click", function () {
+      sel.cant = Math.max(1, Math.min(99, sel.cant + Number(b.dataset.cant)));
+      $("[data-ficha-cant]").textContent = sel.cant;
+    });
+  });
+  ficha.addEventListener("click", function (e) { if (e.target === ficha) ficha.close(); });
+
+  function faltaElegir() {
+    var falta = [];
+    if (!sel.talle) falta.push("el talle");
+    if (!sel.color) falta.push("el color");
+    if (falta.length) { $("[data-ficha-error]").textContent = "Elegí " + falta.join(" y ") + "."; return true; }
+    return false;
+  }
+
+  $("[data-agregar]").addEventListener("click", function () {
+    if (faltaElegir()) return;
+    var existente = estado.pedido.find(function (i) { return i.id === sel.id && i.talle === sel.talle && i.color === sel.color; });
+    if (existente) existente.cant += sel.cant; else estado.pedido.push({ id: sel.id, talle: sel.talle, color: sel.color, cant: sel.cant });
+    guardar(CLAVE_PEDIDO, estado.pedido);
+    pintarPedido();
+    ficha.close();
+    var c = $("[data-contador]"); c.classList.remove("salto"); void c.offsetWidth; c.classList.add("salto");
+    avisar("Agregado a tu pedido");
+  });
+
+  $("[data-consultar]").addEventListener("click", function () {
+    var p = porId(sel.id);
+    var texto = "Hola AL Store, quería consultar por: " + p.nombre + " (" + p.id + ")";
+    if (sel.talle) texto += ", talle " + sel.talle;
+    if (sel.color) texto += ", color " + sel.color;
+    window.open(linkWhatsApp(texto + "."), "_blank", "noopener");
+  });
+
+  /* ---------- Pedido ---------- */
+  var pedido = $("[data-pedido]");
+  $$("[data-abrir-pedido]").forEach(function (b) { b.addEventListener("click", function () { pedido.showModal(); }); });
+  pedido.addEventListener("click", function (e) { if (e.target === pedido) pedido.close(); });
+
+  function unidades() { return estado.pedido.reduce(function (s, i) { return s + i.cant; }, 0); }
+  function aplicaMayorista() { return estado.modo === "mayorista" && unidades() >= T.mayoristaMinimo; }
+  function precioPedido(p) { return aplicaMayorista() ? p.precioMayorista : p.precio; }
+
+  function pintarPedido() {
+    estado.pedido = estado.pedido.filter(function (i) { return porId(i.id); });
+    var n = unidades();
+    $("[data-contador]").textContent = n;
+    $("[data-pedido-vacio]").hidden = n > 0;
+    $("[data-pedido-form]").hidden = n === 0;
+    $("[data-pedido-items]").innerHTML = estado.pedido.map(function (i, idx) {
+      var p = porId(i.id);
+      return '<li class="item"><div><div class="item__nombre">' + esc(p.nombre) + '</div><div class="item__detalle">Talle ' +
+        esc(i.talle) + " · " + esc(i.color) + '</div></div><div class="item__precio">' + gs(precioPedido(p) * i.cant) + "</div>" +
+        '<div class="item__acciones"><div class="cantidad__control" role="group" aria-label="Cantidad de ' + esc(p.nombre) + '">' +
+        '<button type="button" data-item="' + idx + '" data-delta="-1" aria-label="Uno menos">−</button><output>' + i.cant +
+        '</output><button type="button" data-item="' + idx + '" data-delta="1" aria-label="Uno más">+</button></div>' +
+        '<button type="button" class="item__quitar" data-quitar="' + idx + '">Quitar</button></div></li>';
+    }).join("");
+    var total = estado.pedido.reduce(function (s, i) { return s + precioPedido(porId(i.id)) * i.cant; }, 0);
+    $("[data-pedido-total]").textContent = gs(total);
+    $("[data-pedido-modo]").textContent = n + (n === 1 ? " prenda" : " prendas") + (aplicaMayorista() ? ", precio por mayor" : ", precio por menor");
+    var faltan = T.mayoristaMinimo - n;
+    $("[data-pedido-nota]").textContent = estado.modo === "mayorista" && faltan > 0
+      ? "Te " + (faltan === 1 ? "falta 1 prenda" : "faltan " + faltan + " prendas") + " para el precio por mayor." : "";
+  }
+
+  $("[data-pedido-items]").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-item],[data-quitar]");
+    if (!b) return;
+    if (b.dataset.quitar !== undefined) {
+      estado.pedido.splice(Number(b.dataset.quitar), 1);
+    } else {
+      var it = estado.pedido[Number(b.dataset.item)];
+      it.cant += Number(b.dataset.delta);
+      if (it.cant < 1) estado.pedido.splice(Number(b.dataset.item), 1);
+    }
+    guardar(CLAVE_PEDIDO, estado.pedido);
+    pintarPedido();
+  });
+
+  var form = $("[data-pedido-form]");
+  form.addEventListener("change", function (e) {
+    if (e.target.name !== "entrega") return;
+    var envio = e.target.value === "envio";
+    $("[data-campo-sucursal]").hidden = envio;
+    $("[data-campo-ciudad]").hidden = !envio;
+    form.direccion.required = envio;
+  });
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var datos = new FormData(form);
+    var lineas = ["Hola AL Store, quiero hacer este pedido:", ""];
+    estado.pedido.forEach(function (i) {
+      var p = porId(i.id);
+      lineas.push("• " + i.cant + " x " + p.nombre + " (" + p.id + "), talle " + i.talle + ", " + i.color + ": " + gs(precioPedido(p) * i.cant));
+    });
+    lineas.push("", "Total: " + $("[data-pedido-total]").textContent + " (" + (aplicaMayorista() ? "por mayor" : "por menor") + ")");
+    lineas.push("Nombre: " + datos.get("nombre"));
+    lineas.push(datos.get("entrega") === "envio" ? "Envío a: " + datos.get("direccion") : "Retiro en sucursal " + datos.get("sucursal"));
+    window.open(linkWhatsApp(lineas.join("\n")), "_blank", "noopener");
+  });
+
+  /* ---------- Aviso ---------- */
+  var tAviso;
+  function avisar(texto) {
+    var a = $("[data-aviso]");
+    a.textContent = texto; a.classList.add("visible");
+    clearTimeout(tAviso); tAviso = setTimeout(function () { a.classList.remove("visible"); }, 2200);
+  }
+
+  pintarModo();
+  pintarGrilla();
+  pintarPedido();
+})();

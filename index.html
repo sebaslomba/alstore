@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es-PY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AL Store | Moda masculina en Paraguay</title>
+  <meta name="description" content="Ropa de hombre por mayor y por menor. Sucursales en Villa Elisa, Fernando de la Mora Zona Sur y Luque. Envíos a todo el país.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="img/logo-al-store.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="barra__logo" href="#inicio" aria-label="AL Store, inicio">
+      <img src="img/logo-al-store.png" alt="AL Store" width="254" height="135">
+    </a>
+    <nav class="barra__nav" aria-label="Secciones">
+      <a href="#catalogo">Catálogo</a>
+      <a href="#sucursales">Sucursales</a>
+    </nav>
+    <button class="barra__pedido" type="button" data-abrir-pedido aria-haspopup="dialog">
+      Mi pedido <span class="contador" data-contador>0</span>
+    </button>
+  </header>
+
+  <main id="inicio">
+    <section class="portada">
+      <h1 class="portada__titulo">
+        <span>Ropa de hombre</span>
+        <span>por mayor</span>
+        <span>y por menor</span>
+      </h1>
+      <div class="portada__lado">
+        <ul class="portada__datos">
+          <li><strong>Envíos a todo el país.</strong> Te lo mandamos por transportadora o delivery.</li>
+          <li><strong>Tres sucursales.</strong> Villa Elisa, Fernando de la Mora Zona Sur y Luque.</li>
+          <li><strong>Precios mayoristas</strong> <span data-texto-mayorista>desde 6 prendas surtidas</span>.</li>
+        </ul>
+        <div class="portada__acciones">
+          <a class="boton boton--rojo" href="#catalogo">Ver catálogo</a>
+          <a class="boton boton--linea" data-whatsapp-general href="#" target="_blank" rel="noopener">Escribinos por WhatsApp</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="catalogo" id="catalogo" aria-labelledby="catalogo-titulo">
+      <div class="catalogo__cabeza">
+        <h2 id="catalogo-titulo">Catálogo</h2>
+        <div class="catalogo__herramientas">
+          <label class="buscador">
+            <span class="sr">Buscar prendas</span>
+            <input type="search" placeholder="Buscar: jean, camisa, gorra…" data-buscador>
+          </label>
+          <div class="modo" role="radiogroup" aria-label="Tipo de compra">
+            <button type="button" role="radio" aria-checked="true" data-modo="minorista">Por menor</button>
+            <button type="button" role="radio" aria-checked="false" data-modo="mayorista">Por mayor</button>
+          </div>
+        </div>
+      </div>
+      <div class="categorias" role="tablist" aria-label="Categorías" data-categorias></div>
+      <p class="aviso-mayorista" data-aviso-mayorista hidden></p>
+      <ul class="grilla" data-grilla></ul>
+      <p class="vacio" data-vacio hidden>No encontramos prendas con esa búsqueda. Probá con otra palabra o elegí “Todo”.</p>
+    </section>
+
+    <section class="sucursales" id="sucursales" aria-labelledby="sucursales-titulo">
+      <h2 id="sucursales-titulo">Sucursales</h2>
+      <div class="sucursales__cuerpo">
+        <ul class="sucursales__lista" data-sucursales></ul>
+        <div class="horario">
+          <h3>Horario</h3>
+          <dl data-horario></dl>
+          <p>Mismo horario en las tres sucursales.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <img src="img/logo-al-store.png" alt="AL Store" width="127" height="68">
+    <p>#SomosWolfking</p>
+    <nav aria-label="Redes">
+      <a data-link-instagram href="#" target="_blank" rel="noopener">Instagram</a>
+      <a data-link-linktree href="#" target="_blank" rel="noopener">Linktree</a>
+      <a data-whatsapp-general href="#" target="_blank" rel="noopener">WhatsApp</a>
+    </nav>
+  </footer>
+
+  <!-- Ficha de producto -->
+  <dialog class="ficha" data-ficha aria-labelledby="ficha-nombre">
+    <form method="dialog" class="ficha__cerrar"><button aria-label="Cerrar">×</button></form>
+    <div class="ficha__foto" data-ficha-foto></div>
+    <div class="ficha__info">
+      <p class="ficha__cat" data-ficha-cat></p>
+      <h2 id="ficha-nombre" data-ficha-nombre></h2>
+      <p class="ficha__precio" data-ficha-precio></p>
+      <fieldset>
+        <legend>Talle</legend>
+        <div class="opciones" data-ficha-talles></div>
+      </fieldset>
+      <fieldset>
+        <legend>Color</legend>
+        <div class="opciones" data-ficha-colores></div>
+      </fieldset>
+      <div class="cantidad">
+        <span id="cant-label">Cantidad</span>
+        <div class="cantidad__control" role="group" aria-labelledby="cant-label">
+          <button type="button" data-cant="-1" aria-label="Uno menos">−</button>
+          <output data-ficha-cant>1</output>
+          <button type="button" data-cant="1" aria-label="Uno más">+</button>
+        </div>
+      </div>
+      <p class="ficha__error" data-ficha-error role="alert"></p>
+      <div class="ficha__acciones">
+        <button type="button" class="boton boton--rojo" data-agregar>Agregar al pedido</button>
+        <button type="button" class="boton boton--linea" data-consultar>Consultar por WhatsApp</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Pedido -->
+  <dialog class="pedido" data-pedido aria-labelledby="pedido-titulo">
+    <div class="pedido__cabeza">
+      <h2 id="pedido-titulo">Mi pedido</h2>
+      <form method="dialog"><button aria-label="Cerrar" class="pedido__x">×</button></form>
+    </div>
+    <div class="pedido__cuerpo">
+      <ul class="pedido__items" data-pedido-items></ul>
+      <p class="pedido__vacio" data-pedido-vacio>Todavía no agregaste prendas. Elegí lo que te guste en el catálogo y armamos el pedido juntos por WhatsApp.</p>
+      <form class="pedido__form" data-pedido-form>
+        <label>Tu nombre
+          <input name="nombre" autocomplete="name" required>
+        </label>
+        <fieldset>
+          <legend>Entrega</legend>
+          <label class="radio"><input type="radio" name="entrega" value="retiro" checked> Retiro en sucursal</label>
+          <label class="radio"><input type="radio" name="entrega" value="envio"> Envío</label>
+        </fieldset>
+        <label data-campo-sucursal>Sucursal
+          <select name="sucursal" data-select-sucursal></select>
+        </label>
+        <label data-campo-ciudad hidden>Ciudad y dirección
+          <input name="direccion" autocomplete="street-address" placeholder="Ej.: Encarnación, barrio San Pedro">
+        </label>
+        <div class="pedido__total">
+          <span data-pedido-modo></span>
+          <strong data-pedido-total></strong>
+        </div>
+        <p class="pedido__nota" data-pedido-nota></p>
+        <button class="boton boton--rojo boton--ancho" type="submit">Enviar pedido por WhatsApp</button>
+        <p class="pedido__ayuda">Se abre WhatsApp con tu pedido escrito. Ahí te confirmamos stock, envío y forma de pago.</p>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="aviso" data-aviso role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/productos.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -999,3 +999,33 @@ body.vista-mayor .catalogo .modo { display: none; }
   }
   @keyframes cargaRaya { to { transform: scaleX(1); } }
 }
+
+/* ===== Cómo comprar y Sucursales como pantallas, igual que las demás =====
+   Ocupan la pantalla, arrancan debajo de la barra y el scroll frena en cada una
+   (también al saltar desde los links de la barra). */
+.como, .sucursales {
+  box-sizing: border-box;
+  min-height: 100vh; min-height: 100svh;
+  padding-top: calc(var(--alto-barra, 4.5rem) + clamp(1.5rem, 5vh, 3.5rem));
+  padding-bottom: clamp(3.6rem, 8vh, 5rem);
+  display: flex; flex-direction: column; justify-content: center;
+  scroll-snap-stop: always;
+}
+.como { max-width: none; padding-left: var(--margen); padding-right: var(--margen); background: #1c1c1c; border-top: 1px solid var(--borde); }
+.como > * { width: 100%; max-width: calc(var(--max) - var(--margen) * 2); margin-left: auto; margin-right: auto; }
+.como h2, .sucursales h2 { font-size: clamp(3rem, min(6.4vw, 13vh), 8rem); }
+.como__pasos { margin-top: clamp(2rem, 7vh, 4.5rem); }
+.como__num { width: 3.4rem; height: 3.4rem; font-size: 1.7rem; margin-bottom: 1.4rem; }
+.como__pasos::before { top: 1.7rem; left: 1.7rem; }
+.como h3 { font-size: clamp(1.5rem, 2.2vw, 2.1rem); }
+.como p { font-size: 1.05rem; max-width: 22rem; }
+.sucursales__cuerpo { margin-top: clamp(1.25rem, 4vh, 2.5rem); }
+.sucursales__foto { max-height: 58vh; }
+@media (max-width: 760px) {
+  .como__pasos::before { left: 1.7rem; top: 1.7rem; }
+  .como__pasos li { padding-left: 4.5rem; }
+  .sucursales__foto { display: none; }
+  .sucursal { padding: 1rem 1.1rem; }
+  .horario { padding: 1.1rem; }
+  .horario dd { font-size: 1.6rem; }
+}

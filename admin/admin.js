@@ -106,6 +106,7 @@
     ir(location.hash.slice(1) || "productos");
     cargarCatalogo();
     cargarPedidos();
+    cargarMovimientos();
   }
 
   /* ---------- Pestañas ---------- */
@@ -115,6 +116,7 @@
     $$("[data-seccion]").forEach(function (s) { s.hidden = s.dataset.seccion !== seccion; });
     history.replaceState(null, "", "#" + seccion);
     if (seccion === "pedidos") cargarPedidos();
+    if (seccion === "finanzas") { cargarPedidos(); cargarMovimientos(); }
   }
   $$("[data-ir]").forEach(function (b) { b.addEventListener("click", function () { ir(b.dataset.ir); }); });
 
@@ -250,7 +252,7 @@
         return {
           id: p.id, nombre: p.nombre, categoria: p.categoria, precio: p.precio, precioMayorista: p.precioMayorista,
           talles: p.talles, colores: p.colores, stock: stock, imagen: p.imagen || "", nuevo: !!p.nuevo, visible: true,
-          antes: p.antes || 0, candente: p.candente || 0,
+          antes: p.antes || 0, candente: p.candente || 0, costo: Math.round((p.precioMayorista * 0.62) / 1000) * 1000,
         };
       });
       guardarCatalogo({ productos: productos, categorias: window.CATEGORIAS || {}, ajustes: { mayoristaMinimo: 6 } },
@@ -300,6 +302,7 @@
     formP.precio.value = borrador.precio ? miles(borrador.precio) : "";
     formP.precioMayorista.value = borrador.precioMayorista ? miles(borrador.precioMayorista) : "";
     formP.antes.value = borrador.antes ? miles(borrador.antes) : "";
+    formP.costo.value = borrador.costo ? miles(borrador.costo) : "";
     formP.candente.value = borrador.candente || "";
     formP.descripcion.value = borrador.descripcion || "";
     formP.nuevo.checked = !!borrador.nuevo;
@@ -469,6 +472,7 @@
     p.precio = numero(formP.precio.value);
     p.precioMayorista = numero(formP.precioMayorista.value) || p.precio;
     p.antes = numero(formP.antes.value);
+    p.costo = numero(formP.costo.value);
     p.candente = numero(formP.candente.value);
     p.descripcion = formP.descripcion.value.trim();
     p.nuevo = formP.nuevo.checked;
@@ -570,6 +574,8 @@
     api("/api/admin/pedidos").then(function (r) {
       pedidos = r.pedidos;
       pintarPedidos();
+      pintarFinanzas();
+      $("[data-bloque-ejemplo]").hidden = !pedidos.some(function (p) { return p.demo; }) && !movimientos.some(function (m) { return m.demo; });
     }).catch(function (err) {
       if (err.estado !== 401) avisar(err.message, true);
     }).then(function () { cargandoPedidos = false; });
@@ -686,6 +692,272 @@
       if (cambio.estado) cargarCatalogo(); // el stock pudo cambiar
     }).catch(function (err) { avisar(err.message, true); pintarPedidos(); });
   }
+
+  /* ---------- Finanzas ---------- */
+  var movimientos = [];
+  var opcionesMov = { categorias: { ingreso: [], gasto: [] }, medios: [] };
+  var periodo = "mes";
+  var filtroMov = "todos";
+
+  function cargarMovimientos() {
+    return api("/api/admin/finanzas").then(function (r) {
+      movimientos = r.movimientos;
+      opcionesMov = { categorias: r.categorias, medios: r.medios };
+      pintarFinanzas();
+      $("[data-bloque-ejemplo]").hidden = !pedidos.some(function (p) { return p.demo; }) && !movimientos.some(function (m) { return m.demo; });
+    }).catch(function (err) { if (err.estado !== 401) avisar(err.message, true); });
+  }
+
+  function fechaLocal(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function rango() {
+    var hoy = new Date();
+    var desde, hasta = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1);
+    if (periodo === "mes") desde = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    else if (periodo === "pasado") { desde = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1); hasta = new Date(hoy.getFullYear(), hoy.getMonth(), 1); }
+    else if (periodo === "90") desde = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 89);
+    else desde = new Date(hoy.getFullYear(), 0, 1);
+    return { desde: desde, hasta: hasta, d: fechaLocal(desde), h: fechaLocal(hasta) };
+  }
+
+  // Une ventas web y movimientos cargados a mano en una sola lista de la caja.
+  function filasCaja(r) {
+    var filas = [];
+    pedidos.forEach(function (p) {
+      if (VENTA.indexOf(p.estado) === -1) return;
+      var f = fechaLocal(new Date(p.fecha));
+      if (f < r.d || f >= r.h) return;
+      filas.push({
+        fecha: f, tipo: "ingreso", categoria: p.porMayor ? "Venta web por mayor" : "Venta web por menor",
+        concepto: "Pedido " + p.codigo + " · " + p.cliente.nombre, medio: p.estado === "confirmado" ? "Por cobrar" : "Web",
+        sucursal: p.cliente.sucursal || "", monto: p.total, web: true, pedido: p,
+        costo: p.items.reduce(function (s, i) { return s + (i.costo || 0) * i.cant; }, 0),
+      });
+    });
+    movimientos.forEach(function (m) { if (m.fecha >= r.d && m.fecha < r.h) filas.push(m); });
+    return filas.sort(function (a, b) { return a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0; });
+  }
+
+  function suma(lista, f) { return lista.reduce(function (s, x) { return s + (f ? f(x) : x.monto); }, 0); }
+  function agrupar(lista, clave) {
+    var g = {};
+    lista.forEach(function (x) { var k = clave(x); g[k] = (g[k] || 0) + x.monto; });
+    return Object.keys(g).map(function (k) { return [k, g[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  }
+  function porcentaje(a, b) { return b ? Math.round((a / b) * 100) + "%" : "–"; }
+
+  function pintarFinanzas() {
+    var r = rango();
+    var filas = filasCaja(r);
+    var ingresos = filas.filter(function (f) { return f.tipo === "ingreso"; });
+    var gastos = filas.filter(function (f) { return f.tipo === "gasto"; });
+    var web = ingresos.filter(function (f) { return f.web; });
+    var totalIng = suma(ingresos), totalGas = suma(gastos), totalWeb = suma(web);
+    var resultado = totalIng - totalGas;
+    var costoWeb = suma(web, function (f) { return f.costo; });
+    var conCosto = web.length && web.every(function (f) { return f.costo > 0; });
+    var porCobrar = pedidos.filter(function (p) { return p.estado === "confirmado"; });
+    var mayorGasto = agrupar(gastos, function (g) { return g.categoria; })[0];
+
+    $("[data-kpis]").innerHTML =
+      '<div class="dato"><span>Ingresos</span><b>' + gs(totalIng) + "</b><small>Web " + gs(totalWeb) + " · Local " + gs(totalIng - totalWeb) + "</small></div>" +
+      '<div class="dato"><span>Gastos</span><b>' + gs(totalGas) + "</b><small>" + (mayorGasto ? "El mayor: " + esc(mayorGasto[0]) + " (" + porcentaje(mayorGasto[1], totalGas) + ")" : "Sin gastos cargados") + "</small></div>" +
+      '<div class="dato ' + (resultado >= 0 ? "dato--bien" : "dato--mal") + '"><span>Resultado</span><b>' + (resultado < 0 ? "−" : "") + gs(Math.abs(resultado)) + "</b><small>" +
+        (!totalIng ? "Ingresos menos gastos" : resultado >= 0 ? "Queda el " + porcentaje(resultado, totalIng) + " de lo que entra" : "Se gastó más de lo que entró") + "</small></div>" +
+      '<div class="dato"><span>Ganancia en ventas web</span><b>' + (conCosto ? gs(totalWeb - costoWeb) : "–") + "</b><small>" +
+        (conCosto ? porcentaje(totalWeb - costoWeb, totalWeb) + " sobre lo vendido, descontando el costo" : "Cargá el costo de las prendas para verla") + "</small></div>" +
+      '<div class="dato' + (porCobrar.length ? " dato--aviso" : "") + '"><span>Por cobrar</span><b>' + gs(suma(porCobrar, function (p) { return p.total; })) + "</b><small>" +
+        porCobrar.length + (porCobrar.length === 1 ? " pedido confirmado sin pago" : " pedidos confirmados sin pago") + "</small></div>";
+
+    pintarGrafico(r, ingresos, gastos);
+
+    var maxCanal = 0;
+    var canales = agrupar(ingresos, function (f) { return f.web ? f.categoria : f.categoria === "Venta en local" && f.sucursal ? "Local " + f.sucursal.split(",")[0] : f.categoria; });
+    canales.forEach(function (c) { maxCanal = Math.max(maxCanal, c[1]); });
+    $("[data-por-canal]").innerHTML = rankingHTML(canales, maxCanal, totalIng) || '<li class="vacio">Sin ingresos en este período.</li>';
+    var cats = agrupar(gastos, function (g) { return g.categoria; });
+    $("[data-por-categoria]").innerHTML = rankingHTML(cats, cats.length ? cats[0][1] : 0, totalGas, true) || '<li class="vacio">Sin gastos en este período.</li>';
+
+    var vendidos = {};
+    web.forEach(function (f) {
+      f.pedido.items.forEach(function (i) {
+        var v = vendidos[i.id] || (vendidos[i.id] = { nombre: i.nombre, unidades: 0, monto: 0 });
+        v.unidades += i.cant; v.monto += i.precio * i.cant;
+      });
+    });
+    var top = Object.keys(vendidos).map(function (k) { return vendidos[k]; }).sort(function (a, b) { return b.unidades - a.unidades || b.monto - a.monto; }).slice(0, 5);
+    $("[data-mas-vendido]").innerHTML = top.map(function (v) {
+      return "<li><span>" + esc(v.nombre) + "</span><b>" + v.unidades + (v.unidades === 1 ? " prenda" : " prendas") + "</b><small>" + gs(v.monto) + "</small></li>";
+    }).join("") || '<li class="vacio">Sin ventas web en este período.</li>';
+
+    var lista = filas.filter(function (f) { return filtroMov === "todos" || f.tipo === filtroMov; });
+    $("[data-movimientos]").innerHTML = lista.slice(0, 300).map(function (f) {
+      var d = f.fecha.split("-");
+      return '<tr class="' + (f.web ? "fila--web" : "") + '"><td class="fecha">' + d[2] + "/" + d[1] + "</td>" +
+        "<td>" + esc(f.concepto) + (f.sucursal && !f.web ? "<small>" + esc(f.sucursal.split(",")[0]) + "</small>" : "") + "</td>" +
+        '<td><span class="cat cat--' + f.tipo + '">' + esc(f.categoria) + "</span></td>" +
+        "<td>" + esc(f.medio) + "</td>" +
+        '<td class="num ' + f.tipo + '">' + (f.tipo === "gasto" ? "−" : "+") + miles(f.monto) + "</td>" +
+        "<td>" + (f.web ? '<button class="mini" data-ver-pedido="' + esc(f.pedido.codigo) + '" title="Ver pedido" aria-label="Ver pedido">›</button>'
+          : '<button class="mini mini--borrar" data-borrar-mov="' + esc(f.id) + '" title="Borrar" aria-label="Borrar movimiento">×</button>') + "</td></tr>";
+    }).join("");
+    $("[data-nada-mov]").hidden = lista.length > 0;
+  }
+
+  function rankingHTML(filas, max, total, gasto) {
+    return filas.map(function (c) {
+      return '<li><div class="ranking__fila"><span>' + esc(c[0]) + "</span><b>" + gs(c[1]) + "</b></div>" +
+        '<div class="ranking__barra' + (gasto ? " ranking__barra--gasto" : "") + '"><i style="width:' + Math.max(2, (c[1] / max) * 100).toFixed(1) + '%"></i></div>' +
+        "<small>" + porcentaje(c[1], total) + " del total</small></li>";
+    }).join("");
+  }
+
+  // Barras de ingresos por semana (o por mes en "Este año"). Una sola serie, valor al pasar el mouse.
+  function pintarGrafico(r, ingresos) {
+    var porMes = periodo === "anio";
+    var cubetas = [];
+    if (porMes) {
+      for (var m = 0; m <= new Date().getMonth(); m++) {
+        var ini = new Date(r.desde.getFullYear(), m, 1);
+        cubetas.push({ d: fechaLocal(ini), h: fechaLocal(new Date(ini.getFullYear(), m + 1, 1)), etiqueta: ini.toLocaleDateString("es-PY", { month: "short" }) });
+      }
+    } else {
+      // semanas que empiezan el lunes
+      var inicio = new Date(r.desde);
+      inicio.setDate(inicio.getDate() - ((inicio.getDay() + 6) % 7));
+      for (var s = new Date(inicio); s < r.hasta; s.setDate(s.getDate() + 7)) {
+        var fin = new Date(s); fin.setDate(fin.getDate() + 7);
+        cubetas.push({ d: fechaLocal(s), h: fechaLocal(fin), etiqueta: s.getDate() + "/" + (s.getMonth() + 1) });
+      }
+    }
+    cubetas.forEach(function (c) {
+      var dentro = ingresos.filter(function (f) { return f.fecha >= c.d && f.fecha < c.h; });
+      c.total = suma(dentro);
+      c.web = suma(dentro.filter(function (f) { return f.web; }));
+    });
+    var max = Math.max.apply(null, cubetas.map(function (c) { return c.total; }).concat([1]));
+    var mejor = cubetas.reduce(function (a, c) { return c.total > a.total ? c : a; }, cubetas[0] || { total: 0 });
+    $("[data-grafico-nota]").textContent = porMes ? "Pasá el mouse por una barra para ver el detalle" : "Semanas de lunes a domingo";
+    $(".panel--ancho h2").textContent = porMes ? "Ingresos por mes" : "Ingresos por semana";
+    $("[data-grafico-semanas]").innerHTML = cubetas.map(function (c) {
+      var alto = (c.total / max) * 100;
+      var detalle = (porMes ? "Mes de " : "Semana del ") + c.etiqueta + ": " + gs(c.total) + " (web " + gs(c.web) + ", local " + gs(c.total - c.web) + ")";
+      return '<div class="barras__col" tabindex="0" aria-label="' + esc(detalle) + '">' +
+        '<div class="barras__tip">' + esc(detalle) + "</div>" +
+        '<div class="barras__area"><div class="barras__barra" style="height:' + alto.toFixed(1) + '%"></div>' +
+        (c === mejor && c.total ? '<span class="barras__valor" style="bottom:' + alto.toFixed(1) + '%">' + abreviar(c.total) + "</span>" : "") + "</div>" +
+        '<span class="barras__etiqueta">' + esc(c.etiqueta) + "</span></div>";
+    }).join("");
+  }
+  function abreviar(n) {
+    return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(".", ",") + " M" : Math.round(n / 1000) + " mil";
+  }
+
+  $("[data-periodo]").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-valor]");
+    if (!b) return;
+    periodo = b.dataset.valor;
+    $$("[data-valor]", e.currentTarget).forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+    pintarFinanzas();
+  });
+  $("[data-filtro-mov]").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-valor]");
+    if (!b) return;
+    filtroMov = b.dataset.valor;
+    $$("[data-valor]", e.currentTarget).forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+    pintarFinanzas();
+  });
+  $("[data-movimientos]").addEventListener("click", function (e) {
+    var ver = e.target.closest("[data-ver-pedido]");
+    if (ver) {
+      abierto[ver.dataset.verPedido] = true;
+      filtroEstado = "todos";
+      $("[data-buscar-pedido]").value = ver.dataset.verPedido;
+      ir("pedidos");
+      return;
+    }
+    var b = e.target.closest("[data-borrar-mov]");
+    if (!b) return;
+    if (b.dataset.confirmar !== "1") { b.dataset.confirmar = "1"; b.textContent = "¿Borrar?"; b.classList.add("mini--confirmar"); return; }
+    api("/api/admin/finanzas?id=" + encodeURIComponent(b.dataset.borrarMov), { method: "DELETE" })
+      .then(function (r) { movimientos = r.movimientos; pintarFinanzas(); avisar("Movimiento borrado"); })
+      .catch(function (err) { avisar(err.message, true); });
+  });
+
+  // Registrar gasto o ingreso
+  var dialogoMov = $("[data-dialogo-mov]");
+  var formM = $("[data-form-mov]");
+  function opcionesMovimiento() {
+    var tipo = formM.tipo.value;
+    formM.categoria.innerHTML = (opcionesMov.categorias[tipo] || []).map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("");
+    formM.concepto.placeholder = tipo === "gasto" ? "Ej.: Alquiler local Luque" : "Ej.: Ventas del día en Villa Elisa";
+  }
+  $("[data-nuevo-movimiento]").addEventListener("click", function () {
+    formM.reset();
+    formM.fecha.value = fechaLocal(new Date());
+    formM.medio.innerHTML = opcionesMov.medios.map(function (m) { return "<option>" + esc(m) + "</option>"; }).join("");
+    var sucs = (window.TIENDA && window.TIENDA.sucursales) || [];
+    formM.sucursal.innerHTML = '<option value="">General</option>' + sucs.map(function (s) { return "<option>" + esc(s.nombre) + "</option>"; }).join("");
+    opcionesMovimiento();
+    $("[data-mov-error]").textContent = "";
+    dialogoMov.showModal();
+    setTimeout(function () { formM.monto.focus(); }, 60);
+  });
+  formM.addEventListener("change", function (e) { if (e.target.name === "tipo") opcionesMovimiento(); });
+  $$("[data-cerrar-mov]").forEach(function (b) { b.addEventListener("click", function () { dialogoMov.close(); }); });
+  dialogoMov.addEventListener("click", function (e) { if (e.target === dialogoMov) dialogoMov.close(); });
+  $$("[data-gs]", formM).forEach(function (input) {
+    input.addEventListener("input", function () { var n = numero(input.value); input.value = n ? miles(n) : ""; });
+  });
+  formM.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var datos = {
+      tipo: formM.tipo.value, monto: numero(formM.monto.value), concepto: formM.concepto.value.trim(), categoria: formM.categoria.value,
+      fecha: formM.fecha.value, medio: formM.medio.value, sucursal: formM.sucursal.value,
+    };
+    if (!datos.monto) { $("[data-mov-error]").textContent = "Poné el monto."; return; }
+    if (!datos.concepto) { $("[data-mov-error]").textContent = "Escribí un concepto."; return; }
+    var b = $("button:not([type])", formM);
+    b.disabled = true;
+    api("/api/admin/finanzas", { method: "POST", json: datos }).then(function (r) {
+      movimientos = r.movimientos;
+      pintarFinanzas();
+      dialogoMov.close();
+      avisar(datos.tipo === "gasto" ? "Gasto registrado" : "Ingreso registrado");
+    }).catch(function (err) { $("[data-mov-error]").textContent = err.message; })
+      .then(function () { b.disabled = false; });
+  });
+
+  // Exportar para el contador (CSV que abre Excel)
+  $("[data-exportar]").addEventListener("click", function () {
+    var r = rango();
+    var filas = filasCaja(r);
+    var celda = function (v) { v = String(v == null ? "" : v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lineas = [["Fecha", "Tipo", "Categoría", "Concepto", "Medio", "Sucursal", "Monto"].join(";")].concat(filas.map(function (f) {
+      return [f.fecha, f.tipo === "gasto" ? "Gasto" : "Ingreso", f.categoria, f.concepto, f.medio, f.sucursal, (f.tipo === "gasto" ? -1 : 1) * f.monto].map(celda).join(";");
+    }));
+    var blob = new Blob(["\ufeff" + lineas.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "alstore-caja-" + r.d + "-a-" + fechaLocal(new Date(r.hasta.getTime() - 864e5)) + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+
+  // Borrar datos de ejemplo
+  $("[data-borrar-ejemplo]").addEventListener("click", function () {
+    var b = this;
+    if (b.dataset.confirmar !== "1") { b.dataset.confirmar = "1"; b.textContent = "¿Seguro? Tocá de nuevo para borrar"; return; }
+    b.disabled = true;
+    api("/api/admin/ejemplo", { method: "POST" }).then(function (r) {
+      avisar("Listo: se borraron " + r.pedidos + " pedidos y " + r.movimientos + " movimientos de ejemplo");
+      cargarPedidos();
+      cargarMovimientos();
+    }).catch(function (err) { avisar(err.message, true); })
+      .then(function () { b.disabled = false; b.dataset.confirmar = ""; b.textContent = "Borrar pedidos y caja de ejemplo"; });
+  });
 
   /* ---------- Arranque ---------- */
   api("/api/login").then(function (r) { r.sesion ? iniciar() : mostrar("login"); })

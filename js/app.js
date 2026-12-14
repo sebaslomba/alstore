@@ -65,7 +65,7 @@
   $$("[data-link-linktree]").forEach(function (a) { a.href = T.linktree; });
   $$("[data-link-tiktok]").forEach(function (a) { a.href = T.tiktok; });
   $$("[data-texto-mayorista]").forEach(function (el) {
-    el.textContent = "desde " + T.mayoristaMinimo + " prendas surtidas";
+    el.textContent = "Desde " + T.mayoristaMinimo + " prendas surtidas";
   });
 
   $("[data-sucursales]").innerHTML = T.sucursales.map(function (s) {

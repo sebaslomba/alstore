@@ -321,30 +321,113 @@
     card.style.setProperty("--my", (e.clientY - r.top) + "px");
   });
 
-  // Título que se "decodifica" letra por letra al cargar
-  (function mezclarTitulo() {
-    if (sinMovimiento) return;
-    var signos = "ALSTORE#/%*+=WK0123456789";
-    var spans = $$("[data-titulo] span");
-    spans.forEach(function (span, n) {
-      var final = span.textContent;
-      var inicio = performance.now() + 250 + n * 180;
-      var dur = 700;
-      span.setAttribute("aria-hidden", "true");
-      function paso(ahora) {
-        var t = (ahora - inicio) / dur;
-        if (t < 0) { requestAnimationFrame(paso); return; }
-        var fijas = Math.floor(Math.min(1, t) * final.length);
-        var html = "";
-        for (var i = 0; i < final.length; i++) {
-          var c = final[i];
-          if (i < fijas || c === " ") html += esc(c);
-          else html += '<i class="mezcla" style="font-style:normal">' + signos[Math.floor(Math.random() * signos.length)] + "</i>";
-        }
-        span.innerHTML = html;
-        if (t < 1) requestAnimationFrame(paso); else span.textContent = final;
+  // Entrada de la portada: el título sube línea por línea cuando ya cargó la fuente
+  (function entradaPortada() {
+    var portada = $(".portada");
+    function listo() { portada.classList.add("listo"); }
+    if (document.fonts && document.fonts.ready) {
+      Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 1200); })]).then(function () {
+        requestAnimationFrame(listo);
+      });
+    } else { listo(); }
+  })();
+
+  // Títulos de sección que suben al entrar en pantalla
+  (function titulos() {
+    var tit = $$(".titulo-seccion");
+    if (!("IntersectionObserver" in window) || sinMovimiento) { tit.forEach(function (t) { t.classList.add("visible"); }); return; }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -10% 0px" });
+    tit.forEach(function (t) { io.observe(t); });
+  })();
+
+  // Fotos de la portada: pila de vidrio que va rotando
+  (function pila() {
+    var cont = $("[data-pila]");
+    if (!cont) return;
+    var fotos = $$("img", cont);
+    var orden = fotos.map(function (_, i) { return i; });
+    function ubicar() { orden.forEach(function (idx, pos) { fotos[idx].dataset.pos = String(Math.min(pos, 3)); }); }
+    ubicar();
+    if (sinMovimiento || fotos.length < 2) return;
+    var pausa = false;
+    cont.parentNode.addEventListener("pointerenter", function () { pausa = true; });
+    cont.parentNode.addEventListener("pointerleave", function () { pausa = false; });
+    setInterval(function () {
+      if (pausa || document.hidden) return;
+      var frente = fotos[orden[0]];
+      frente.dataset.pos = "sale";
+      orden.push(orden.shift());
+      orden.forEach(function (idx, pos) { if (pos < orden.length - 1) fotos[idx].dataset.pos = String(Math.min(pos, 3)); });
+      // la que salió vuelve al fondo sin que se vea el viaje
+      setTimeout(function () {
+        frente.style.transition = "none";
+        frente.dataset.pos = "3";
+        void frente.offsetWidth;
+        frente.style.transition = "";
+      }, 1150);
+    }, 3600);
+  })();
+
+  // Cursor de vidrio con estela roja, y botones que se acercan al mouse
+  (function cursor() {
+    var fino = window.matchMedia("(pointer: fine)").matches;
+    if (!fino || sinMovimiento) return;
+    var c = $("[data-cursor]"), txt = $("[data-cursor-texto]");
+    var cv = $("[data-estela]"), ctx = cv.getContext("2d");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var mx = -100, my = -100, cx = -100, cy = -100;
+    var puntos = [];
+    function medir() { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    medir(); addEventListener("resize", medir);
+
+    document.addEventListener("pointermove", function (e) {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      mx = e.clientX; my = e.clientY;
+      c.classList.add("activo");
+      var ult = puntos[puntos.length - 1];
+      if (ult && Math.hypot(ult.x - mx, ult.y - my) > 140) puntos = [];
+      puntos.push({ x: mx, y: my, t: performance.now() });
+      var el = e.target.closest ? e.target.closest(".prenda__boton, .cinta__item, a, button, [role=option], input, select, label") : null;
+      var esPrenda = el && (el.classList.contains("prenda__boton") || el.classList.contains("cinta__item"));
+      c.classList.toggle("ver", !!esPrenda);
+      c.classList.toggle("sobre", !!el && !esPrenda);
+      txt.textContent = esPrenda ? "Ver" : "";
+    });
+    document.addEventListener("pointerleave", function () { c.classList.remove("activo"); });
+
+    function bucle(ahora) {
+      cx += (mx - cx) * 0.2; cy += (my - cy) * 0.2;
+      c.style.transform = "translate3d(" + cx + "px," + cy + "px,0)";
+      // estela tipo cometa: se desvanece en 350 ms
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      puntos = puntos.filter(function (p) { return ahora - p.t < 350; });
+      for (var i = 1; i < puntos.length; i++) {
+        var a = puntos[i - 1], b = puntos[i];
+        var vida = 1 - (ahora - b.t) / 350;
+        ctx.strokeStyle = "rgba(227, 51, 59," + (vida * 0.55) + ")";
+        ctx.lineWidth = vida * 5;
+        ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       }
-      requestAnimationFrame(paso);
+      requestAnimationFrame(bucle);
+    }
+    requestAnimationFrame(bucle);
+
+    // Botones magnéticos
+    $$(".portada .boton, .barra__pedido").forEach(function (b) {
+      b.addEventListener("pointermove", function (e) {
+        var r = b.getBoundingClientRect();
+        var dx = (e.clientX - (r.left + r.width / 2)) * 0.25;
+        var dy = (e.clientY - (r.top + r.height / 2)) * 0.35;
+        b.style.transform = "translate(" + dx + "px," + dy + "px)";
+      });
+      b.addEventListener("pointerleave", function () {
+        b.style.transition = "transform .5s cubic-bezier(.16, 1, .3, 1), background .2s, box-shadow .2s, border-color .2s";
+        b.style.transform = "";
+        setTimeout(function () { b.style.transition = ""; }, 500);
+      });
     });
   })();
 
@@ -445,7 +528,7 @@
       var t = (ahora - t0) / 1000;
       var d = img.data;
       // Dos focos de luz que se mueven despacio
-      var baseX = 0.72 + 0.08 * Math.sin(t * 0.35), baseY = 0.35 + 0.1 * Math.cos(t * 0.27);
+      var baseX = 0.38 + 0.08 * Math.sin(t * 0.35), baseY = 0.35 + 0.1 * Math.cos(t * 0.27);
       px += ((objX === null ? baseX : objX) - px) * 0.06;
       py += ((objY === null ? baseY : objY) - py) * 0.06;
       var ax = w * px, ay = h * py;

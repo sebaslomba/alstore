@@ -67,6 +67,19 @@
   $$("[data-link-instagram]").forEach(function (a) { a.href = T.instagram; });
   $$("[data-link-linktree]").forEach(function (a) { a.href = T.linktree; });
   $$("[data-link-tiktok]").forEach(function (a) { a.href = T.tiktok; });
+  // Pie: números visibles, sucursales con mapa, horario y año
+  function numeroLindo(n) { return "+" + n.slice(0, 3) + " " + n.slice(3, 6) + " " + n.slice(6, 9) + " " + n.slice(9); }
+  $$("[data-num-general]").forEach(function (el) { el.textContent = numeroLindo(T.whatsapp); });
+  $$("[data-num-mayorista]").forEach(function (el) { el.textContent = numeroLindo(T.whatsappMayorista || T.whatsapp); });
+  $$("[data-pie-sucursales]").forEach(function (ul) {
+    ul.innerHTML = T.sucursales.map(function (s) {
+      return '<li><a href="' + esc(s.mapa) + '" target="_blank" rel="noopener">' + esc(s.nombre) + "<small>" + (s.direccion ? esc(s.direccion) : "Ver en el mapa") + "</small></a></li>";
+    }).join("");
+  });
+  $$("[data-pie-horario]").forEach(function (el) {
+    el.innerHTML = T.horario.map(function (h) { return esc(h.dias) + ": <b>" + esc(h.horas) + "</b>"; }).join("<br>");
+  });
+  $$("[data-anio]").forEach(function (el) { el.textContent = new Date().getFullYear(); });
   $$("[data-texto-mayorista]").forEach(function (el) {
     el.textContent = "Desde " + T.mayoristaMinimo + " prendas surtidas";
   });

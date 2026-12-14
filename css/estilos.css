@@ -373,16 +373,70 @@ kbd {
 .horario dd { margin: 0 0 .75rem; font-family: var(--titulos); font-weight: 800; font-size: 2rem; line-height: 1; }
 .horario p { margin: 0; color: var(--gris); font-size: .9rem; }
 
-/* Pie */
+/* Pie: marca y redes, columnas de links, políticas desplegables y el nombre gigante */
 .pie {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem;
-  padding: 2rem var(--margen); border-top: 1px solid var(--borde);
+  position: relative; overflow: hidden; isolation: isolate;
+  padding: clamp(3rem, 7vw, 5.5rem) var(--margen) 1.5rem;
+  border-top: 1px solid var(--borde); background: #121212;
 }
-.pie img { width: 100px; height: auto; }
-.pie p { margin: 0; font-weight: 700; color: var(--gris); }
-.pie nav { margin-left: auto; display: flex; gap: 1.5rem; font-weight: 600; }
-.pie nav a { text-decoration: none; color: var(--gris); }
-.pie nav a:hover { color: var(--texto); }
+.pie__arriba {
+  display: grid; gap: 2.5rem clamp(1.5rem, 3vw, 3rem);
+  grid-template-columns: minmax(14rem, 1.3fr) repeat(3, minmax(0, 1fr)) minmax(16rem, 1.4fr);
+}
+.pie__marca img { width: 120px; height: auto; }
+.pie__lema { margin: 1rem 0 .4rem; max-width: 20rem; color: var(--gris); }
+.pie__hashtag { margin: 0 0 1.25rem; font: 800 1.1rem/1 var(--titulos); letter-spacing: .08em; text-transform: uppercase; color: var(--rojo); }
+.pie__redes { display: flex; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.pie__redes a {
+  display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 999px;
+  border: 1px solid var(--borde-fuerte); color: var(--texto);
+  transition: background .2s, border-color .2s, transform .2s, color .2s;
+}
+.pie__redes a:hover { background: var(--rojo); border-color: var(--rojo); color: #fff; transform: translateY(-2px); }
+.pie__redes svg { width: 1.3rem; height: 1.3rem; }
+.pie__col h2 {
+  margin: 0 0 1rem; font: 800 1.15rem/1 var(--titulos); letter-spacing: .08em; text-transform: uppercase; color: var(--gris);
+}
+.pie__col ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .7rem; }
+.pie__col a, .pie__enlace {
+  display: inline-flex; flex-direction: column; gap: .1rem;
+  color: var(--texto); text-decoration: none; font-weight: 600; transition: color .2s;
+}
+.pie__enlace { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.pie__col a:hover, .pie__enlace:hover { color: var(--rojo); }
+.pie__col small { color: var(--gris); font-weight: 400; font-size: .82rem; }
+.pie__horario { margin: 1.1rem 0 0; color: var(--gris); font-size: .88rem; line-height: 1.6; }
+.pie__horario b { color: var(--texto); font-weight: 700; }
+.pie__politicas details { border-bottom: 1px solid var(--borde); }
+.pie__politicas details:first-of-type { border-top: 1px solid var(--borde); }
+.pie__politicas summary {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: .75rem 0; font-weight: 600; cursor: pointer; list-style: none;
+}
+.pie__politicas summary::-webkit-details-marker { display: none; }
+.pie__politicas summary::after { content: "+"; font: 800 1.3rem/1 var(--titulos); color: var(--rojo); transition: transform .25s; }
+.pie__politicas details[open] summary::after { transform: rotate(45deg); }
+.pie__politicas summary:hover { color: var(--rojo); }
+.pie__politicas p { margin: 0 0 .9rem; color: var(--gris); font-size: .9rem; }
+.pie__gigante {
+  margin: clamp(2.5rem, 5vw, 4rem) 0 0; text-align: center; white-space: nowrap;
+  font: 900 clamp(5rem, 19vw, 20rem)/.8 var(--titulos); text-transform: uppercase; letter-spacing: -.01em;
+  color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, .14);
+  transform: skewX(-8deg); user-select: none;
+}
+.pie__abajo {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem;
+  margin-top: 1.25rem; padding: 1.25rem 5rem 0 0; border-top: 1px solid var(--borde); color: var(--gris);
+}
+@media (max-width: 1100px) {
+  .pie__arriba { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pie__marca, .pie__politicas { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .pie { padding-bottom: 5.5rem; }
+  .pie__arriba { grid-template-columns: 1fr 1fr; gap: 2rem 1.25rem; }
+  .pie__arriba > .pie__col:nth-child(4) { grid-column: 1 / -1; }
+}
 
 /* Diálogos */
 dialog { border: 0; padding: 0; color: var(--texto); background: var(--superficie); }
@@ -841,7 +895,6 @@ html { scroll-snap-type: y mandatory; scroll-padding-top: 0; }
   .ficha[open] { grid-template-columns: 1fr; }
   .ficha__foto { min-height: 0; aspect-ratio: 4 / 3; }
   .ficha__info { padding: 1.25rem; }
-  .pie nav { margin-left: 0; }
   .buscador, .buscador input { width: 100%; }
   .catalogo__herramientas { width: 100%; }
   .paleta { margin-top: 1rem; }

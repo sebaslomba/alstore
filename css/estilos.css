@@ -255,29 +255,6 @@ kbd {
 /* Botones magnéticos */
 .boton { will-change: transform; }
 
-/* Cinta de fotos que corre sola */
-.cinta {
-  overflow: hidden; padding: 1.25rem 0; border-block: 1px solid var(--borde);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-          mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-.cinta__pista { display: flex; gap: 1rem; width: max-content; }
-.cinta__item {
-  all: unset; cursor: pointer; flex: none; display: flex; align-items: center; gap: 1rem;
-  padding: .4rem 1.4rem .4rem .4rem; border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie);
-  transition: border-color .2s;
-}
-.cinta__item:hover, .cinta__item:focus-visible { border-color: var(--rojo); }
-.cinta__item img { width: 3.5rem; height: 3.5rem; border-radius: 999px; object-fit: cover; }
-.cinta__item span { font-family: var(--titulos); font-weight: 800; font-size: 1.6rem; text-transform: uppercase; white-space: nowrap; }
-@media (prefers-reduced-motion: no-preference) {
-  .cinta__pista { animation: cinta 60s linear infinite; }
-  .cinta:hover .cinta__pista, .cinta:focus-within .cinta__pista { animation-play-state: paused; }
-  @keyframes cinta { to { transform: translateX(-50%); } }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cinta { overflow-x: auto; }
-}
 
 /* Luz que sigue al cursor en las tarjetas */
 .prenda::before {
@@ -321,7 +298,16 @@ kbd {
 .modo button { border: 0; background: none; padding: .4rem 1rem; border-radius: 999px; font-weight: 700; cursor: pointer; color: var(--gris); }
 .modo button[aria-checked="true"] { background: var(--texto); color: var(--fondo); }
 
-.categorias { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .5rem; margin-bottom: 1.75rem; scrollbar-width: none; }
+.categorias {
+  position: sticky; top: var(--alto-barra, 4rem); z-index: 8;
+  display: flex; gap: .5rem; overflow-x: auto; padding: .6rem 0; margin: -.6rem 0 1.15rem; scrollbar-width: none;
+  transition: background .25s, box-shadow .25s;
+}
+/* pegada: franja de vidrio de lado a lado */
+.categorias.pegada {
+  background: var(--vidrio); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 0 0 100vmax var(--vidrio); clip-path: inset(0 -100vmax); border-bottom: 1px solid var(--borde);
+}
 .categorias button {
   flex: none; padding: .45rem 1rem; border: 1px solid var(--borde); border-radius: 999px;
   background: transparent; color: var(--gris); font-weight: 600; cursor: pointer; white-space: nowrap;
@@ -359,6 +345,59 @@ kbd {
 .prenda__precio small { font-weight: 500; font-variation-settings: normal; color: var(--gris); font-size: .85rem; margin-left: .35rem; }
 .prenda--agotado .prenda__foto img { filter: grayscale(1); opacity: .45; }
 .vacio { padding: 3rem 0; color: var(--gris); }
+.ver-mas { display: flex; justify-content: center; margin-top: 2rem; }
+
+/* Accesos por categoría */
+.rubros { max-width: var(--max); margin: 0 auto; padding: 1.5rem var(--margen) 0; }
+.rubros__titulo { font: 700 .8rem/1 var(--fuente); letter-spacing: .14em; text-transform: uppercase; color: var(--gris); margin-bottom: 1rem; }
+.rubros__lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: .85rem; }
+.rubro {
+  all: unset; box-sizing: border-box; cursor: pointer; position: relative; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; justify-content: flex-end; aspect-ratio: 4 / 5; padding: 1rem;
+  border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie);
+  transition: border-color .25s, transform .25s;
+}
+.rubro__foto { position: absolute; inset: 0; z-index: -1; }
+.rubro__foto img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.16, 1, .3, 1); }
+.rubro__foto svg { width: 60%; margin: 12% auto 0; color: var(--gris); }
+.rubro::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(10, 10, 10, .92) 8%, rgba(10, 10, 10, .15) 60%, transparent); }
+.rubro__texto strong { display: block; font: 800 1.7rem/1 var(--titulos); text-transform: uppercase; letter-spacing: .02em; }
+.rubro__texto small { color: var(--gris); font-size: .85rem; }
+.rubro__flecha {
+  position: absolute; top: .8rem; right: .8rem; width: 2.2rem; height: 2.2rem; padding: .5rem; border-radius: 999px;
+  background: rgba(23, 23, 23, .7); color: #fff; transition: background .25s, transform .25s;
+}
+.rubro:hover, .rubro:focus-visible { border-color: var(--rojo); }
+.rubro:hover .rubro__foto img { transform: scale(1.06); }
+.rubro:hover .rubro__flecha, .rubro:focus-visible .rubro__flecha { background: var(--rojo); transform: rotate(-45deg); }
+
+/* Cómo comprar */
+.como { max-width: var(--max); margin: 0 auto; padding: 3.5rem var(--margen); }
+.como h2 { font-family: var(--titulos); font-weight: 900; font-size: clamp(2.6rem, 6vw, 4.5rem); text-transform: uppercase; }
+.como__pasos { list-style: none; margin: 2rem 0 1.25rem; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; counter-reset: paso; }
+.como__pasos li { padding: 1.5rem; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); }
+.como__num { display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; margin-bottom: 1rem; border-radius: 999px; background: var(--rojo); color: #fff; font: 900 1.35rem/1 var(--titulos); box-shadow: 0 6px 24px -6px var(--rojo-luz); }
+.como h3 { font: 800 1.5rem/1.05 var(--titulos); text-transform: uppercase; margin-bottom: .5rem; }
+.como p { margin: 0; color: var(--gris); }
+.como__modos { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.como__modo { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; padding: 1.5rem; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); }
+.como__modo .boton { margin-top: auto; }
+.como__modo--mayor { border-color: rgba(227, 51, 59, .4); background: linear-gradient(135deg, rgba(227, 51, 59, .16), var(--superficie) 60%); }
+
+/* WhatsApp flotante */
+.wa-flotante {
+  position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 15;
+  display: inline-flex; align-items: center; gap: .55rem; padding: .7rem 1.1rem .7rem .8rem;
+  border-radius: 999px; background: #25d366; color: #0b2b16; font-weight: 800; text-decoration: none;
+  box-shadow: 0 10px 30px -8px rgba(37, 211, 102, .6), 0 0 0 1px rgba(255, 255, 255, .2) inset;
+  transition: transform .2s, box-shadow .2s;
+}
+.wa-flotante svg { width: 1.7rem; height: 1.7rem; }
+.wa-flotante:hover { transform: translateY(-2px); box-shadow: 0 14px 36px -8px rgba(37, 211, 102, .75), 0 0 0 1px rgba(255, 255, 255, .3) inset; }
+@media (prefers-reduced-motion: no-preference) {
+  .wa-flotante { animation: wa-entra .6s cubic-bezier(.16, 1, .3, 1) 1.5s both; }
+  @keyframes wa-entra { from { transform: translateY(150%); opacity: 0; } }
+}
 
 /* Sucursales */
 .sucursales__cuerpo { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 1.25rem; margin-top: 2rem; align-items: stretch; }
@@ -523,9 +562,13 @@ main { overflow-x: clip; }
   .prenda__datos { padding: 0 .25rem; }
   .prenda__precio { font-size: 1rem; }
   .prenda__precio small { display: block; margin: 0; }
-  .cinta__item span { font-size: 1.3rem; }
-  .cinta__item img { width: 2.75rem; height: 2.75rem; }
   .sucursales__cuerpo { grid-template-columns: 1fr; }
+  .rubros__lista { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(var(--margen) * -1); padding-inline: var(--margen); }
+  .rubro { flex: none; width: 9.5rem; scroll-snap-align: start; }
+  .rubro__texto strong { font-size: 1.35rem; }
+  .como__pasos, .como__modos { grid-template-columns: 1fr; }
+  .wa-flotante { right: .9rem; bottom: .9rem; padding: .8rem; }
+  .wa-flotante span { display: none; }
   .sucursales__foto { aspect-ratio: 16 / 10; min-height: 0; }
   .ficha[open] { grid-template-columns: 1fr; }
   .ficha__foto { min-height: 0; aspect-ratio: 4 / 3; }

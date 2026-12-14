@@ -48,6 +48,7 @@
   var estado = {
     categoria: "todo",
     busqueda: "",
+    mostrar: 0,
     modo: leer(CLAVE_MODO, "minorista"),
     pedido: leer(CLAVE_PEDIDO, []),
   };
@@ -86,16 +87,72 @@
   contCats.innerHTML = cats.map(function (c) {
     return '<button type="button" role="tab" data-cat="' + c[0] + '" aria-selected="' + (c[0] === "todo") + '">' + esc(c[1]) + "</button>";
   }).join("");
+  function elegirCategoria(cat) {
+    estado.categoria = cat;
+    estado.mostrar = 0;
+    $$("[data-cat]", contCats).forEach(function (x) {
+      x.setAttribute("aria-selected", x.dataset.cat === cat);
+      if (x.dataset.cat === cat) contCats.scrollTo({ left: x.offsetLeft - contCats.offsetLeft - 16, behavior: "smooth" });
+    });
+    pintarGrilla();
+  }
+  // Si la barra de categorías está pegada arriba, al cambiar volvemos al inicio de la grilla
+  function subirAGrilla() {
+    var g = $("[data-grilla]");
+    var tope = contCats.getBoundingClientRect().bottom + 12;
+    if (g.getBoundingClientRect().top < tope) {
+      window.scrollTo({ top: window.scrollY + g.getBoundingClientRect().top - tope, behavior: sinMovimiento ? "auto" : "smooth" });
+    }
+  }
   contCats.addEventListener("click", function (e) {
     var b = e.target.closest("[data-cat]");
     if (!b) return;
-    estado.categoria = b.dataset.cat;
-    $$("[data-cat]", contCats).forEach(function (x) { x.setAttribute("aria-selected", x === b); });
-    pintarGrilla();
+    elegirCategoria(b.dataset.cat);
+    subirAGrilla();
   });
+
+  // La barra de categorías se pega debajo de la barra superior
+  var barra = $(".barra");
+  function medirBarra() { document.documentElement.style.setProperty("--alto-barra", barra.offsetHeight + "px"); }
+  medirBarra(); addEventListener("resize", medirBarra);
+  var centinela = document.createElement("div");
+  centinela.setAttribute("aria-hidden", "true");
+  contCats.parentNode.insertBefore(centinela, contCats);
+  var pendiente = false;
+  function revisarPegada() {
+    pendiente = false;
+    contCats.classList.toggle("pegada", centinela.getBoundingClientRect().top < barra.offsetHeight - 1);
+  }
+  addEventListener("scroll", function () { if (!pendiente) { pendiente = true; requestAnimationFrame(revisarPegada); } }, { passive: true });
+  revisarPegada();
+
+  // Accesos por categoría con foto
+  (function rubros() {
+    var cont = $("[data-rubros]");
+    if (!cont) return;
+    cont.innerHTML = Object.keys(CATEGORIAS).map(function (k) {
+      var de = PRODUCTOS.filter(function (p) { return p.categoria === k; });
+      if (!de.length) return "";
+      var conFoto = de.filter(function (p) { return p.imagen && !p.agotado; });
+      var foto = conFoto.length ? '<img src="' + esc(conFoto[0].imagen) + '" alt="" loading="lazy">' : dibujo(k);
+      return '<button type="button" class="rubro" data-rubro="' + k + '">' +
+        '<span class="rubro__foto">' + foto + "</span>" +
+        '<span class="rubro__texto"><strong>' + esc(CATEGORIAS[k]) + "</strong><small>" + de.length + (de.length === 1 ? " modelo" : " modelos") + "</small></span>" +
+        '<svg class="rubro__flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +
+        "</button>";
+    }).join("");
+    cont.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-rubro]");
+      if (!b) return;
+      elegirCategoria(b.dataset.rubro);
+      var cat = $("#catalogo");
+      window.scrollTo({ top: window.scrollY + cat.getBoundingClientRect().top - barra.offsetHeight, behavior: sinMovimiento ? "auto" : "smooth" });
+    });
+  })();
 
   $("[data-buscador]").addEventListener("input", function (e) {
     estado.busqueda = e.target.value.trim().toLowerCase();
+    estado.mostrar = 0;
     pintarGrilla();
   });
 
@@ -108,6 +165,14 @@
       if (!q) return true;
       return normal(p.nombre + " " + CATEGORIAS[p.categoria] + " " + p.colores.join(" ")).indexOf(q) !== -1;
     });
+    // Mostramos filas completas y el resto con "Ver más"
+    var total = lista.length;
+    var lote = tandaGrilla();
+    if (!estado.mostrar) estado.mostrar = lote;
+    lista = lista.slice(0, estado.mostrar);
+    var resto = total - lista.length;
+    $("[data-ver-mas]").hidden = resto <= 0;
+    $("[data-ver-mas-boton]").textContent = "Ver más prendas (" + resto + ")";
     $("[data-grilla]").innerHTML = lista.map(function (p) {
       var foto = p.imagen ? '<img src="' + esc(p.imagen) + '" alt="" loading="lazy">' : dibujo(p.categoria);
       var etiquetas = '<span class="etiqueta">' + esc(CATEGORIAS[p.categoria]) + "</span>" +
@@ -125,6 +190,15 @@
     $("[data-vacio]").hidden = lista.length > 0;
     revelar();
   }
+
+  function tandaGrilla() {
+    var cols = getComputedStyle($("[data-grilla]")).gridTemplateColumns.split(" ").filter(Boolean).length || 4;
+    return cols * (cols <= 2 ? 4 : 3);
+  }
+  $("[data-ver-mas-boton]").addEventListener("click", function () {
+    estado.mostrar += tandaGrilla();
+    pintarGrilla();
+  });
 
   $("[data-grilla]").addEventListener("click", function (e) {
     var b = e.target.closest("[data-abrir]");
@@ -389,8 +463,8 @@
       var ult = puntos[puntos.length - 1];
       if (ult && Math.hypot(ult.x - mx, ult.y - my) > 140) puntos = [];
       puntos.push({ x: mx, y: my, t: performance.now() });
-      var el = e.target.closest ? e.target.closest(".prenda__boton, .cinta__item, a, button, [role=option], input, select, label") : null;
-      var esPrenda = el && (el.classList.contains("prenda__boton") || el.classList.contains("cinta__item"));
+      var el = e.target.closest ? e.target.closest(".prenda__boton, .rubro, a, button, [role=option], input, select, label") : null;
+      var esPrenda = el && (el.classList.contains("prenda__boton") || el.classList.contains("rubro"));
       c.classList.toggle("ver", !!esPrenda);
       c.classList.toggle("sobre", !!el && !esPrenda);
       txt.textContent = esPrenda ? "Ver" : "";
@@ -428,21 +502,6 @@
         b.style.transform = "";
         setTimeout(function () { b.style.transition = ""; }, 500);
       });
-    });
-  })();
-
-  // Cinta de prendas que corre sola (se duplica para que no tenga fin)
-  (function cinta() {
-    var pista = $("[data-cinta-pista]");
-    if (!pista) return;
-    var items = PRODUCTOS.filter(function (p) { return p.imagen && !p.agotado; }).map(function (p) {
-      return '<button type="button" class="cinta__item" data-abrir="' + esc(p.id) + '"><img src="' + esc(p.imagen) +
-        '" alt="" loading="lazy"><span>' + esc(p.nombre) + "</span></button>";
-    }).join("");
-    pista.innerHTML = items + items.replace(/<button /g, '<button tabindex="-1" aria-hidden="true" ');
-    pista.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-abrir]");
-      if (b) abrirFicha(b.dataset.abrir);
     });
   })();
 

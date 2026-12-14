@@ -63,9 +63,10 @@
       </div>
     </section>
 
-    <div class="cinta" aria-label="Algunas prendas" data-cinta>
-      <div class="cinta__pista" data-cinta-pista></div>
-    </div>
+    <section class="rubros" aria-labelledby="rubros-titulo">
+      <h2 id="rubros-titulo" class="rubros__titulo">Comprá por categoría</h2>
+      <div class="rubros__lista" data-rubros></div>
+    </section>
 
     <section class="catalogo" id="catalogo" aria-labelledby="catalogo-titulo">
       <div class="catalogo__cabeza">
@@ -84,7 +85,31 @@
       <div class="categorias" role="tablist" aria-label="Categorías" data-categorias></div>
       <p class="aviso-mayorista" data-aviso-mayorista hidden></p>
       <ul class="grilla" data-grilla></ul>
+      <div class="ver-mas" data-ver-mas hidden>
+        <button type="button" class="boton boton--linea" data-ver-mas-boton>Ver más prendas</button>
+      </div>
       <p class="vacio" data-vacio hidden>No encontramos prendas con esa búsqueda. Probá con otra palabra o elegí “Todo”.</p>
+    </section>
+
+    <section class="como" id="como-comprar" aria-labelledby="como-titulo">
+      <h2 id="como-titulo" class="titulo-seccion"><span class="linea"><span>Cómo comprar</span></span></h2>
+      <ol class="como__pasos">
+        <li><span class="como__num">1</span><h3>Elegí tus prendas</h3><p>Mirá el catálogo, tocá una prenda y elegí talle, color y cantidad.</p></li>
+        <li><span class="como__num">2</span><h3>Armá tu pedido</h3><p>Todo lo que agregás queda en “Mi pedido”. Podés sumar, quitar o cambiar cuando quieras.</p></li>
+        <li><span class="como__num">3</span><h3>Mandalo por WhatsApp</h3><p>Te llega armado a nuestro WhatsApp y coordinamos pago y envío, o lo retirás en una sucursal.</p></li>
+      </ol>
+      <div class="como__modos">
+        <div class="como__modo">
+          <h3>Por menor</h3>
+          <p>Llevás desde una prenda, al precio de lista. Envíos a todo el país.</p>
+          <a class="boton boton--linea" data-whatsapp-general href="#" target="_blank" rel="noopener">Consultar por WhatsApp</a>
+        </div>
+        <div class="como__modo como__modo--mayor">
+          <h3>Por mayor</h3>
+          <p><span data-texto-mayorista>Desde 6 prendas surtidas</span>, con precio mayorista. Ideal para revender.</p>
+          <a class="boton boton--rojo" data-whatsapp-mayorista href="#" target="_blank" rel="noopener">WhatsApp mayorista</a>
+        </div>
+      </div>
     </section>
 
     <section class="sucursales" id="sucursales" aria-labelledby="sucursales-titulo">
@@ -100,6 +125,11 @@
       </div>
     </section>
   </main>
+
+  <a class="wa-flotante" data-whatsapp-general href="#" target="_blank" rel="noopener" aria-label="Escribinos por WhatsApp">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>
+    <span>¿Consultas?</span>
+  </a>
 
   <footer class="pie">
     <img src="img/logo-al-store-claro.png" alt="AL Store" width="127" height="68">

@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  document.documentElement.classList.add("js");
 
   var T = window.TIENDA;
   var PRODUCTOS = window.PRODUCTOS;
@@ -122,6 +123,7 @@
         "</button></li>";
     }).join("");
     $("[data-vacio]").hidden = lista.length > 0;
+    revelar();
   }
 
   $("[data-grilla]").addEventListener("click", function (e) {
@@ -293,6 +295,74 @@
     clearTimeout(tAviso); tAviso = setTimeout(function () { a.classList.remove("visible"); }, 2200);
   }
 
+  /* ---------- Animaciones ---------- */
+  var sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Las prendas aparecen al entrar en pantalla, una tras otra
+  var observador = ("IntersectionObserver" in window && !sinMovimiento) ? new IntersectionObserver(function (entradas) {
+    entradas.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add("visible"); observador.unobserve(e.target); }
+    });
+  }, { rootMargin: "0px 0px -8% 0px" }) : null;
+  function revelar() {
+    $$(".prenda").forEach(function (el, i) {
+      if (!observador) { el.classList.add("visible"); return; }
+      el.style.setProperty("--retraso", (i % 4) * 0.08 + "s");
+      observador.observe(el);
+    });
+  }
+
+  // Luz que sigue al cursor sobre cada tarjeta
+  $("[data-grilla]").addEventListener("pointermove", function (e) {
+    var card = e.target.closest(".prenda");
+    if (!card) return;
+    var r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+    card.style.setProperty("--my", (e.clientY - r.top) + "px");
+  });
+
+  // Título que se "decodifica" letra por letra al cargar
+  (function mezclarTitulo() {
+    if (sinMovimiento) return;
+    var signos = "ALSTORE#/%*+=WK0123456789";
+    var spans = $$("[data-titulo] span");
+    spans.forEach(function (span, n) {
+      var final = span.textContent;
+      var inicio = performance.now() + 250 + n * 180;
+      var dur = 700;
+      span.setAttribute("aria-hidden", "true");
+      function paso(ahora) {
+        var t = (ahora - inicio) / dur;
+        if (t < 0) { requestAnimationFrame(paso); return; }
+        var fijas = Math.floor(Math.min(1, t) * final.length);
+        var html = "";
+        for (var i = 0; i < final.length; i++) {
+          var c = final[i];
+          if (i < fijas || c === " ") html += esc(c);
+          else html += '<i class="mezcla" style="font-style:normal">' + signos[Math.floor(Math.random() * signos.length)] + "</i>";
+        }
+        span.innerHTML = html;
+        if (t < 1) requestAnimationFrame(paso); else span.textContent = final;
+      }
+      requestAnimationFrame(paso);
+    });
+  })();
+
+  // Cinta de prendas que corre sola (se duplica para que no tenga fin)
+  (function cinta() {
+    var pista = $("[data-cinta-pista]");
+    if (!pista) return;
+    var items = PRODUCTOS.filter(function (p) { return p.imagen && !p.agotado; }).map(function (p) {
+      return '<button type="button" class="cinta__item" data-abrir="' + esc(p.id) + '"><img src="' + esc(p.imagen) +
+        '" alt="" loading="lazy"><span>' + esc(p.nombre) + "</span></button>";
+    }).join("");
+    pista.innerHTML = items + items.replace(/<button /g, '<button tabindex="-1" aria-hidden="true" ');
+    pista.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-abrir]");
+      if (b) abrirFicha(b.dataset.abrir);
+    });
+  })();
+
   /* ---------- Buscador rápido (tecla /) ---------- */
   var paleta = $("[data-paleta]");
   var pInput = $("[data-paleta-input]");
@@ -358,6 +428,12 @@
     var bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
     var quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var w, h, img, t0 = performance.now(), visible = true;
+    var px = 0.72, py = 0.35, objX = null, objY = null; // foco que sigue al cursor
+    cv.parentNode.addEventListener("pointermove", function (e) {
+      var r = cv.getBoundingClientRect();
+      objX = (e.clientX - r.left) / r.width; objY = (e.clientY - r.top) / r.height;
+    });
+    cv.parentNode.addEventListener("pointerleave", function () { objX = objY = null; });
 
     function medir() {
       w = Math.max(1, Math.ceil(cv.clientWidth / ESCALA));
@@ -369,7 +445,10 @@
       var t = (ahora - t0) / 1000;
       var d = img.data;
       // Dos focos de luz que se mueven despacio
-      var ax = w * (0.72 + 0.08 * Math.sin(t * 0.35)), ay = h * (0.35 + 0.1 * Math.cos(t * 0.27));
+      var baseX = 0.72 + 0.08 * Math.sin(t * 0.35), baseY = 0.35 + 0.1 * Math.cos(t * 0.27);
+      px += ((objX === null ? baseX : objX) - px) * 0.06;
+      py += ((objY === null ? baseY : objY) - py) * 0.06;
+      var ax = w * px, ay = h * py;
       var bx = w * (0.25 + 0.1 * Math.cos(t * 0.22)), by = h * (0.8 + 0.08 * Math.sin(t * 0.31));
       var ra = Math.min(w, h * 2.2) * 0.42, rb = ra * 0.7;
       for (var y = 0; y < h; y++) {

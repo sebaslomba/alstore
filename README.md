@@ -15,15 +15,14 @@ Es una web estática (HTML, CSS y JavaScript, sin instalar nada). Para verla, ab
 
 | Qué | Archivo |
 | --- | --- |
-| Número de WhatsApp, redes, mínimo mayorista, sucursales, horario | `js/config.js` |
+| Números de WhatsApp (por menor y por mayor), redes, mínimo mayorista, sucursales, horario | `js/config.js` |
 | Productos, precios, talles, colores, fotos | `js/productos.js` |
 | Fotos de productos | `img/productos/` (y poner la ruta en `imagen`) |
 | Colores y tipografía | `css/estilos.css` |
 
 ## Pendiente
 
-- Número de WhatsApp real (hoy es `595981000000`).
-- Direcciones exactas de las sucursales.
+- Direcciones escritas de las sucursales (por ahora solo el link al mapa).
 - Productos y fotos reales.
 - Logo en buena calidad (el actual está recortado de una captura de Instagram).
 - Conectar el catálogo al sistema de caja (POS) para tomar productos, precios y stock de ahí. El formato de `js/productos.js` ya está pensado para eso: cada producto tiene un `id` que puede ser el código del POS.

@@ -96,6 +96,8 @@ main { overflow-x: clip; }
 .portada__datos { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; gap: 1rem; font-size: 1.1rem; max-width: 34ch; }
 .portada__datos li { padding-left: 1.1rem; border-left: 3px solid var(--rojo); }
 .portada__acciones { display: flex; flex-wrap: wrap; gap: .75rem; }
+.enlace-mayorista { flex-basis: 100%; margin-top: .25rem; font-weight: 600; }
+.enlace-mayorista:hover { color: var(--rojo); }
 
 @media (prefers-reduced-motion: no-preference) {
   .portada__titulo { animation: entra .7s cubic-bezier(.2, .8, .2, 1) both; }
@@ -157,7 +159,7 @@ main { overflow-x: clip; }
 .sucursales__cuerpo { display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; margin-top: 2rem; }
 .sucursales__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.25rem; }
 .sucursal { padding-top: 1rem; border-top: 3px solid var(--rojo); }
-.sucursal h3 { font-size: 1.4rem; font-weight: 800; margin-bottom: .4rem; }
+.sucursal h3 { font-size: 1.4rem; font-weight: 800; margin-bottom: .6rem; }
 .sucursal p { margin: 0 0 .75rem; color: var(--gris); }
 .sucursal a { font-weight: 700; }
 .horario { padding: 1.5rem; background: var(--negro); color: var(--blanco); border-radius: .75rem; }

@@ -33,8 +33,9 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function linkWhatsApp(texto) {
-    return "https://wa.me/" + T.whatsapp + (texto ? "?text=" + encodeURIComponent(texto) : "");
+  function linkWhatsApp(texto, mayorista) {
+    var numero = mayorista && T.whatsappMayorista ? T.whatsappMayorista : T.whatsapp;
+    return "https://wa.me/" + numero + (texto ? "?text=" + encodeURIComponent(texto) : "");
   }
   function leer(clave, def) {
     try { var v = localStorage.getItem(clave); return v ? JSON.parse(v) : def; } catch (e) { return def; }
@@ -57,15 +58,19 @@
   $$("[data-whatsapp-general]").forEach(function (a) {
     a.href = linkWhatsApp("Hola AL Store, quería hacer una consulta.");
   });
+  $$("[data-whatsapp-mayorista]").forEach(function (a) {
+    a.href = linkWhatsApp("Hola AL Store, quería consultar por compras por mayor.", true);
+  });
   $$("[data-link-instagram]").forEach(function (a) { a.href = T.instagram; });
   $$("[data-link-linktree]").forEach(function (a) { a.href = T.linktree; });
+  $$("[data-link-tiktok]").forEach(function (a) { a.href = T.tiktok; });
   $$("[data-texto-mayorista]").forEach(function (el) {
     el.textContent = "desde " + T.mayoristaMinimo + " prendas surtidas";
   });
 
   $("[data-sucursales]").innerHTML = T.sucursales.map(function (s) {
-    return '<li class="sucursal"><h3>' + esc(s.nombre) + "</h3><p>" + esc(s.direccion) +
-      '</p><a href="' + esc(s.mapa) + '" target="_blank" rel="noopener">Cómo llegar</a></li>';
+    return '<li class="sucursal"><h3>' + esc(s.nombre) + "</h3>" + (s.direccion ? "<p>" + esc(s.direccion) + "</p>" : "") +
+      '<a href="' + esc(s.mapa) + '" target="_blank" rel="noopener">Cómo llegar</a></li>';
   }).join("");
   $("[data-horario]").innerHTML = T.horario.map(function (h) {
     return "<dt>" + esc(h.dias) + "</dt><dd>" + esc(h.horas) + "</dd>";
@@ -206,7 +211,7 @@
     var texto = "Hola AL Store, quería consultar por: " + p.nombre + " (" + p.id + ")";
     if (sel.talle) texto += ", talle " + sel.talle;
     if (sel.color) texto += ", color " + sel.color;
-    window.open(linkWhatsApp(texto + "."), "_blank", "noopener");
+    window.open(linkWhatsApp(texto + ".", estado.modo === "mayorista"), "_blank", "noopener");
   });
 
   /* ---------- Pedido ---------- */
@@ -275,7 +280,7 @@
     lineas.push("", "Total: " + $("[data-pedido-total]").textContent + " (" + (aplicaMayorista() ? "por mayor" : "por menor") + ")");
     lineas.push("Nombre: " + datos.get("nombre"));
     lineas.push(datos.get("entrega") === "envio" ? "Envío a: " + datos.get("direccion") : "Retiro en sucursal " + datos.get("sucursal"));
-    window.open(linkWhatsApp(lineas.join("\n")), "_blank", "noopener");
+    window.open(linkWhatsApp(lineas.join("\n"), estado.modo === "mayorista"), "_blank", "noopener");
   });
 
   /* ---------- Aviso ---------- */

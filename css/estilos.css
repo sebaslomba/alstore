@@ -854,3 +854,55 @@ html { scroll-snap-type: y mandatory; scroll-padding-top: 0; }
 @media (max-width: 1100px) and (min-width: 761px) {
   .barra__nav a:not(.barra__catalogo):not([href="#ofertas"]) { display: none; }
 }
+
+/* ===== Dos vistas: Tienda y Mayoristas (pestañas de la barra) ===== */
+body:not(.vista-mayor) [data-solo-mayor],
+body.vista-mayor [data-solo-tienda] { display: none !important; }
+.vistas {
+  position: relative; display: inline-flex; padding: .25rem; gap: .1rem;
+  border: 1px solid var(--borde); border-radius: 999px; background: rgba(255, 255, 255, .04);
+}
+.vistas__tab {
+  position: relative; z-index: 1; display: inline-flex; align-items: center;
+  min-height: 2.1rem; padding: .2rem .95rem; border-radius: 999px;
+  font: 800 .98rem/1 var(--titulos); letter-spacing: .06em; text-transform: uppercase;
+  color: var(--gris); text-decoration: none; transition: color .25s;
+}
+.vistas__tab:hover { color: var(--texto); }
+.vistas__tab[aria-current="page"] { color: var(--fondo); }
+/* la píldora clara que marca la vista actual y se desliza entre las dos */
+.vistas::before {
+  content: ""; position: absolute; top: .25rem; bottom: .25rem; left: 0;
+  width: var(--pill-w, 0); transform: translateX(var(--pill-x, 0)); border-radius: 999px;
+  background: var(--texto); transition: transform .45s cubic-bezier(.65, 0, .35, 1), width .45s cubic-bezier(.65, 0, .35, 1);
+}
+body.vista-mayor .vistas::before { background: var(--rojo); }
+body.vista-mayor .vistas__tab[aria-current="page"] { color: #fff; }
+@media (prefers-reduced-motion: reduce) { .vistas::before { transition: none; } }
+/* en la vista mayorista el catálogo ya es por mayor: el selector sobra */
+body.vista-mayor .catalogo .modo { display: none; }
+@media (max-width: 760px) {
+  .vistas { padding: .2rem; }
+  .vistas__tab { min-height: 2.2rem; padding: .2rem .6rem; font-size: .85rem; letter-spacing: .03em; }
+  /* en celular solo se ve la pestaña para cambiar de vista */
+  .vistas::before { display: none; }
+  .vistas__tab[aria-current="page"] { display: none; }
+  .vistas__tab { color: var(--texto); }
+}
+
+/* Íconos en la barra: carrito en "Mi pedido"; WhatsApp flotante solo con el ícono */
+.barra__carrito { width: 1.2rem; height: 1.2rem; flex: none; }
+.barra__pedido { padding-left: .9rem; }
+.wa-flotante { padding: .85rem; }
+.wa-flotante svg { width: 1.8rem; height: 1.8rem; }
+@media (max-width: 760px) {
+  /* en celular: carrito con el número, sin texto */
+  .barra__pedido-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .barra__pedido { gap: .3rem; padding: 0 .3rem 0 .65rem; }
+  .barra__pedido .contador { min-width: 1.6rem; height: 1.6rem; font-size: .8rem; }
+  .wa-flotante { padding: .75rem; }
+}
+@media (max-width: 760px) {
+  .solo-pc { display: none; }
+  .mayor__acciones .boton { white-space: nowrap; }
+}

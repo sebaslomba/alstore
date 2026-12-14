@@ -227,12 +227,14 @@
     pintarModo(); pintarGrilla(); pintarPedido();
   }
   $$("[data-modo]").forEach(function (b) {
-    b.addEventListener("click", function () { cambiarModo(b.dataset.modo); });
+    b.addEventListener("click", function () {
+      var v = b.dataset.modo === "mayorista" ? "mayor" : "tienda";
+      if (v !== vista) irAVista(v, "#catalogo"); else cambiarModo(b.dataset.modo);
+    });
   });
   // Botones de las secciones que llevan al catálogo con un modo elegido
   $$("[data-ver-modo]").forEach(function (b) {
     b.addEventListener("click", function () {
-      cambiarModo(b.dataset.verModo);
       elegirCategoria("todo");
       irACatalogo();
     });
@@ -605,41 +607,114 @@
     mientrasSeVea(cv, pintar);
   })();
 
-  /* ---------- Entrada: "Ver catálogo" cubre la pantalla de trama roja y la destapa en Ofertas ---------- */
-  (function telon() {
+  /* ---------- Telón: trama roja que cubre la pantalla y la destapa en otro lado ----------
+     Se usa en "Ver catálogo" (portada -> Ofertas) y al cambiar entre Tienda y Mayoristas.
+     alCubrir() corre con la pantalla tapada del todo: ahí se cambia de vista o se salta de sección. */
+  var correrTelon = (function telon() {
     var cv = $("[data-telon]");
-    var fase = 0, dur = 0, t0 = 0, destino = null, pintar = null, kTelon = 0;
-    function irA(el) {
-      window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top, behavior: "auto" });
-    }
+    var fase = 0, dur = 0, t0 = 0, pintar = null, kTelon = 0, alCubrir = null;
     function cuadro(ahora) {
       var k = Math.min(1, (ahora - t0) / dur);
       pintar(k);
       if (k < 1) return requestAnimationFrame(cuadro);
       if (fase === 1) {
-        irA(destino); fase = 2; dur = 650; t0 = performance.now(); requestAnimationFrame(cuadro);
+        if (alCubrir) alCubrir();
+        fase = 2; dur = 650; t0 = performance.now(); requestAnimationFrame(cuadro);
       } else { fase = 0; cv.classList.remove("activo"); }
     }
-    $$("[data-entrar]").forEach(function (a) {
-      a.addEventListener("click", function (e) {
-        destino = document.querySelector(a.getAttribute("href"));
-        if (!destino) return;
-        e.preventDefault();
-        if (sinMovimiento || fase) { irA(destino); return; }
-        cv.classList.add("activo");
-        if (!pintar) {
-          // la trama baja como una cortina y después se va por abajo
-          var p0 = tramar(cv, 14, function (x, y) {
-            var frente = kTelon * 1.5 - y * 0.5;
-            return fase === 1 ? frente : 1 - frente;
-          });
-          pintar = function (k) { kTelon = k; p0(); };
-        }
-        fase = 1; dur = 480; t0 = performance.now();
-        requestAnimationFrame(cuadro);
-      });
-    });
+    return function (fn) {
+      if (sinMovimiento) { fn(); return; }
+      if (fase) return;
+      alCubrir = fn;
+      cv.classList.add("activo");
+      if (!pintar) {
+        // la trama baja como una cortina y después se va por abajo
+        var p0 = tramar(cv, 14, function (x, y) {
+          var frente = kTelon * 1.5 - y * 0.5;
+          return fase === 1 ? frente : 1 - frente;
+        });
+        pintar = function (k) { kTelon = k; p0(); };
+      }
+      fase = 1; dur = 480; t0 = performance.now();
+      requestAnimationFrame(cuadro);
+    };
   })();
+  function saltarA(el) {
+    window.scrollTo({ top: el ? window.scrollY + el.getBoundingClientRect().top : 0, behavior: "auto" });
+  }
+  $$("[data-entrar]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      var destino = document.querySelector(a.getAttribute("href"));
+      if (!destino) return;
+      e.preventDefault();
+      correrTelon(function () { saltarA(destino); });
+    });
+  });
+
+  /* ---------- Vistas: Tienda y Mayoristas ----------
+     Mayoristas es una vista aparte (#mayoristas): se ocultan portada, Ofertas, Candente y Por menor,
+     y se ve la sección mayorista con el catálogo en precios por mayor. Se cambia siempre con el telón. */
+  var vista = "tienda";
+  var tabs = $$("[data-ir-vista]");
+  var tituloCatalogo = $("[data-titulo-catalogo]");
+  function moverPildora() {
+    var activa = tabs.filter(function (t) { return t.dataset.irVista === vista; })[0];
+    var nav = activa && activa.parentNode;
+    if (!nav || !activa.offsetWidth) return;
+    nav.style.setProperty("--pill-w", activa.offsetWidth + "px");
+    nav.style.setProperty("--pill-x", activa.offsetLeft + "px");
+  }
+  function aplicarVista(v) {
+    vista = v;
+    document.body.classList.toggle("vista-mayor", v === "mayor");
+    tabs.forEach(function (t) {
+      if (t.dataset.irVista === v) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+    });
+    tituloCatalogo.textContent = v === "mayor" ? "Catálogo por mayor" : "Todo el catálogo";
+    // el botón flotante de WhatsApp escribe al número mayorista dentro de la vista mayorista
+    $$(".wa-flotante").forEach(function (a) {
+      a.href = v === "mayor" ? linkWhatsApp("Hola AL Store, quería consultar por compras por mayor.", true) : linkWhatsApp("");
+    });
+    document.title = v === "mayor" ? "Mayoristas | AL Store" : "AL Store | Moda masculina en Paraguay";
+    var modo = v === "mayor" ? "mayorista" : "minorista";
+    if (estado.modo !== modo) cambiarModo(modo);
+    moverPildora();
+    document.dispatchEvent(new CustomEvent("alstore:vista", { detail: { vista: v } }));
+  }
+  function vistaDeHash() { return location.hash === "#mayoristas" ? "mayor" : "tienda"; }
+  function irA(sel) {
+    var el = $(sel);
+    if (el) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top, behavior: sinMovimiento ? "auto" : "smooth" });
+  }
+  // cambia de vista con el telón; "destino" es la sección donde aparecer (si no, arriba de todo)
+  function irAVista(v, destino, guardarHistorial) {
+    if (v === vista) { if (destino) irA(destino); return; }
+    correrTelon(function () {
+      aplicarVista(v);
+      if (guardarHistorial !== false) history.pushState(null, "", v === "mayor" ? "#mayoristas" : location.pathname + location.search);
+      saltarA(destino ? $(destino) : null);
+    });
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (t.dataset.irVista === vista) { window.scrollTo({ top: 0, behavior: sinMovimiento ? "auto" : "smooth" }); return; }
+      irAVista(t.dataset.irVista);
+    });
+  });
+  // en la vista mayorista, el logo vuelve a la portada de la tienda
+  $(".barra__logo").addEventListener("click", function (e) {
+    if (vista !== "mayor") return;
+    e.preventDefault();
+    irAVista("tienda");
+  });
+  // atrás / adelante del navegador
+  addEventListener("popstate", function () {
+    var v = vistaDeHash();
+    if (v !== vista) irAVista(v, null, false);
+  });
+  addEventListener("resize", moverPildora);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(moverPildora);
 
   /* ---------- Tarjetas de las escenas ---------- */
   function descuento(p) { return p.antes ? Math.round((1 - p.precio / p.antes) * 100) : 0; }
@@ -848,6 +923,8 @@
     els.forEach(function (el) { io.observe(el); });
   })();
 
+  aplicarVista(vistaDeHash());
+  if (vista === "mayor") saltarA(null);
   pintarModo();
   pintarGrilla();
   pintarPedido();

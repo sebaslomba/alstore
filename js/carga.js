@@ -1,5 +1,6 @@
 /*
- * Carga inicial: el logo de AL Store con "Moda masculina" abajo.
+ * Carga inicial: "Al" se escribe a mano trazo a trazo (máscara SVG animada en CSS),
+ * entra STORE letra por letra y "Moda masculina" abajo.
  * Cuando la página está lista, el logo vuela a su lugar en la barra (arriba a la izquierda)
  * y la capa se desvanece. window.AL_CARGA avisa a app.js cuando arrancar la portada.
  */
@@ -13,13 +14,14 @@
 
   var quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var inicio = Date.now();
-  var MINIMO = quieto ? 400 : 1500; // breve: lo justo para leerlo
+  var MINIMO = quieto ? 400 : 1750; // lo justo para ver la firma escribirse y leerla
   var logo = capa.querySelector("[data-carga-logo]");
   var hecho = false;
 
   function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  // el logo ahora es SVG en línea (no hay imagen que esperar); si vuelve a ser <img>, se espera
   var imagen = new Promise(function (r) {
-    if (logo.complete) r(); else { logo.onload = r; logo.onerror = r; }
+    if (logo.tagName !== "IMG" || logo.complete) r(); else { logo.onload = r; logo.onerror = r; }
   });
   var dom = new Promise(function (r) {
     if (document.readyState !== "loading") r(); else document.addEventListener("DOMContentLoaded", r);

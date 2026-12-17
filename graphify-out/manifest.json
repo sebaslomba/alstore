@@ -1,0 +1,62 @@
+{
+  ".claude/settings.json": {
+    "mtime": 1797475130.5696828,
+    "seen": 1797476967.8039005,
+    "ast_hash": "d682a23bee5a05c0d27cb55b6c57bf3d",
+    "semantic_hash": ""
+  },
+  "css/estilos.css": {
+    "mtime": 1797474689.888381,
+    "seen": 1797476967.8039055,
+    "ast_hash": "22b1bb81985613fa322a6a37e1b1fff4",
+    "semantic_hash": ""
+  },
+  "js/app.js": {
+    "mtime": 1797474689.888381,
+    "seen": 1797476967.8039079,
+    "ast_hash": "7be6337741654568b9a21bf5873f11bf",
+    "semantic_hash": ""
+  },
+  "js/config.js": {
+    "mtime": 1797474689.88886,
+    "seen": 1797476967.803909,
+    "ast_hash": "10d899b42dd3485c206f329fcb46fea3",
+    "semantic_hash": ""
+  },
+  "js/productos.js": {
+    "mtime": 1797474689.88886,
+    "seen": 1797476967.8039103,
+    "ast_hash": "e7b3ed132a63cc3a7ed5c1162616deb2",
+    "semantic_hash": ""
+  },
+  ".claude/CLAUDE.md": {
+    "mtime": 1797474706.1095307,
+    "seen": 1797476967.8039112,
+    "ast_hash": "9b31786b637be3c13978bec4c2330752",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1797474706.107802,
+    "seen": 1797476967.8039122,
+    "ast_hash": "83002ea5db332b40a385c8bc35c52169",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797474689.888381,
+    "seen": 1797476967.803913,
+    "ast_hash": "fad313e631070dead7ff8050dca018a3",
+    "semantic_hash": ""
+  },
+  "index.html": {
+    "mtime": 1797474689.888381,
+    "seen": 1797476967.803914,
+    "ast_hash": "d3a75c563253862b47485bb719cacc1b",
+    "semantic_hash": ""
+  },
+  "img/logo-al-store.png": {
+    "mtime": 1797474689.888381,
+    "seen": 1797476967.8039148,
+    "ast_hash": "b17dd9963628f7c222f4dcdafbdd18a7",
+    "semantic_hash": ""
+  }
+}

@@ -44,5 +44,8 @@
         ]
       }
     ]
+  },
+  "env": {
+    "GRAPHIFY_HOOK_STRICT": "1"
   }
 }
